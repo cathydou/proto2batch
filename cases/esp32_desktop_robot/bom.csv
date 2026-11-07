@@ -1,0 +1,5 @@
+part_name,qty_per_unit,process
+外壳,1,Injection_Molding
+主控PCB,1,PCB_Assembly
+ESP32模组,1,PCB_Assembly
+紧固件,4,

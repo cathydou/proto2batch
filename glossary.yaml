@@ -1,0 +1,10 @@
+- id: DEBURR-01
+  phrases: ["不要有毛刺", "无披锋", "去毛刺"]
+  applies_to: Injection_Molding
+  requirement: "注塑件全轮廓去披锋，分型线手感不可刮手"
+  status: ready
+- id: SPI-FINISH
+  phrases: ["表面要光滑", "表面光洁"]
+  applies_to: Injection_Molding
+  requirement: "表面等级待确认，候选 SPI-B1、SPI-C1"
+  status: needs_human
