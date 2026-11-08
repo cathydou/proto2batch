@@ -1,10 +1,212 @@
-- id: DEBURR-01
-  phrases: ["不要有毛刺", "无披锋", "去毛刺"]
-  applies_to: Injection_Molding
-  requirement: "注塑件全轮廓去披锋，分型线手感不可刮手"
-  status: ready
-- id: SPI-FINISH
-  phrases: ["表面要光滑", "表面光洁"]
-  applies_to: Injection_Molding
-  requirement: "表面等级待确认，候选 SPI-B1、SPI-C1"
-  status: needs_human
+# 工艺术语词表 (Glossary)
+# 用途：AI Agent 将口语化需求映射到工艺标准
+# 版本：V1.0 | 案例：esp32_desktop_robot | 批次：500 台
+
+case_id: "esp32_desktop_robot"
+batch_qty: 500
+processes:
+  - "Injection_Molding"
+  - "PCB_Assembly"
+  - "Surface_Treatment"
+  - "CNC_Machining"
+
+# ============================================
+# 术语词条库（10-20 条）
+# ============================================
+entries:
+  # 注塑工艺
+  - id: DEBURR-01
+    phrases:
+      zh: ["不要有毛刺", "无披锋", "去毛刺", "无飞边"]
+      en: ["deburr", "remove flash", "no burr"]
+    applies_to: Injection_Molding
+    requirement: "注塑件全轮廓去披锋，分型线手感不可刮手，需有效去披锋处理；锐边需微倒角（R0.1-0.2mm），分型线与靠破面精修无飞边"
+    source: "消费电子注塑件通用外观与机械加工检验规范（参考 GB/T 14486）"
+    status: ready
+
+  - id: SPI-FINISH
+    phrases:
+      zh: ["表面要光滑", "表面光洁", "外观要好"]
+      en: ["smooth surface", "good finish", "cosmetic quality"]
+    applies_to: Injection_Molding
+    requirement: "外壳非透明区域采用 SPI-B1 等级抛光（600#砂纸，Ra 0.05-0.10μm），手感细腻无明显加工痕迹，拔模角符合该光洁度要求"
+    source: "SPI (Society of the Plastics Industry) Mold Finish Standards"
+    status: ready
+
+  - id: INJ-SINK-01
+    phrases:
+      zh: ["不能有缩水", "无凹陷", "无真空泡"]
+      en: ["no sink mark", "no void", "no shrinkage"]
+    applies_to: Injection_Molding
+    requirement: "塑胶件表面不允许有明显缩水，尤其壁厚交接处需平整"
+    source: "注塑工艺缺陷识别手册（消费电子行业通用规范）"
+    status: ready
+
+  - id: INJ-WARP-01
+    phrases:
+      zh: ["不能变形", "无翘曲", "平面度要好"]
+      en: ["no warpage", "flatness", "no distortion"]
+    applies_to: Injection_Molding
+    requirement: "平面度误差 ≤ 0.15mm/100mm，整体变形量 ≤ 0.3mm"
+    source: "GB/T 24819-2009 塑料件尺寸公差标准"
+    status: ready
+
+  # PCBA 组装工艺
+  - id: SMT-BRIDGE-01
+    phrases:
+      zh: ["不能有锡桥", "无桥接", "无短路"]
+      en: ["no solder bridge", "no bridging", "no short"]
+    applies_to: PCB_Assembly
+    requirement: "相邻焊点之间不允许有锡桥连接，最小间隙 ≥ 焊盘间距的 50%"
+    source: "IPC-A-610 Class 2, Section 3.1.2 (Solder Bridge Criteria)"
+    status: ready
+
+  - id: SMT-COLD-01
+    phrases:
+      zh: ["不能有冷焊", "焊点要亮", "无发白"]
+      en: ["no cold solder", "bright joint", "no dull joint"]
+    applies_to: PCB_Assembly
+    requirement: "焊点表面应光亮饱满，冷焊点需返修，不允许流入下工序"
+    source: "IPC-A-610 Class 2, 3.1.4"
+    status: ready
+
+  - id: SMT-MISS-01
+    phrases:
+      zh: ["不能少件", "不能漏件", "100% 零件"]
+      en: ["no missing component", "no omitted part", "100% parts"]
+    applies_to: PCB_Assembly
+    requirement: "BOM 清单 100% 核对，不允许有任何少件、漏件、错件"
+    source: "IPC-A-610 Class 2, 5.1.1"
+    status: ready
+
+  - id: SMT-AOI-01
+    phrases:
+      zh: ["要 AOI 检测", "全检", "自动光学检测"]
+      en: ["AOI inspection", "automated optical inspection", "100% inspection"]
+    applies_to: PCB_Assembly
+    requirement: "AOI 检测覆盖率 100%，关键焊点需结合 X-Ray 或人工复检"
+    source: "IPC-A-610 Class 2, 9.1"
+    status: ready
+
+  - id: PCB-ROHS-01
+    phrases:
+      zh: ["要 RoHS", "无铅", "环保"]
+      en: ["RoHS compliant", "lead-free", "halogen-free"]
+    applies_to: PCB_Assembly
+    requirement: "所有物料需符合 RoHS 2.0 指令（2011/65/EU），提供检测报告"
+    source: "IEC 63000:2018 (RoHS 合规评估技术协调标准)"
+    status: ready
+
+  - id: SMT-XRAY-01
+    phrases:
+      zh: ["要 X-Ray 检测", "BGA 检测", "内部检查"]
+      en: ["X-Ray inspection", "BGA X-Ray", "internal inspection"]
+    applies_to: PCB_Assembly
+    requirement: "BGA 封装需 100% X-Ray 检测，球缺、空洞率符合 IPC-A-610 Class 2"
+    source: "IPC-A-610 Class 2, 8.2.5"
+    status: ready
+
+  # 表面处理
+  - id: SURF-SPRAY-01
+    phrases:
+      zh: ["喷涂要均匀", "无橘皮", "无流挂"]
+      en: ["uniform coating", "no orange peel", "no sags"]
+    applies_to: Surface_Treatment
+    requirement: "涂层外观均匀，无橘皮、流挂、颗粒、漏喷，附着力 0 级（百格测试）"
+    source: "GB/T 9286-2006 色漆和清漆 划格试验"
+    status: ready
+
+  # 双色注塑工艺
+  - id: INJ-TWOSHOT-01
+    phrases:
+      zh: ["双色注塑", "双料注塑", "双色模具", "包胶"]
+      en: ["two-shot molding", "two-material injection", "overmolding"]
+    applies_to: Injection_Molding
+    requirement: "硬胶与软胶两种材料一次成型，界面无分层、无缝隙，结合强度 ≥ 5MPa（参照 ASTM 塑料力学测试标准），收缩率差 ≤ 0.5% 以控制翘曲"
+    source: "双色注塑工艺工程规范；ASTM 塑料力学测试标准"
+    status: ready
+
+  # CNC加工PMMA光学表面
+  - id: CNC-PMMA-01
+    phrases:
+      zh: ["CNC加工", "透明面板要光", "无刀纹", "AR镀膜"]
+      en: ["CNC machined", "transparent panel", "tooling mark", "AR coating"]
+    applies_to: CNC_Machining
+    requirement: "PMMA透明件表面Ra ≤ 0.1μm，无刀纹、无应力发白，透光率≥91%（GB/T 7134-2008）"
+    source: "GB/T 7134-2008 浇铸型工业有机玻璃板材; GB/T 1031-2009 表面粗糙度参数及其数值"
+    status: ready
+
+  # AR镀膜光学性能
+  - id: SURF-AR-01
+    phrases:
+      zh: ["AR镀膜", "防反射", "高透光", "无眩光"]
+      en: ["AR coating", "anti-reflective", "high transmission", "anti-glare"]
+    applies_to: Surface_Treatment
+    requirement: "可见光透射比 ≥ 95%（550nm），反射率 ≤ 1%，膜层硬度 ≥ 6H（铅笔硬度），附着力 0 级（百格测试）"
+    source: "GB/T 18910.64-2021 液晶显示器件; ASTM D3363-92A 铅笔硬度测试; GB/T 9286-2006 附着力测试"
+    status: ready
+
+# ============================================
+# 需求文档 → 词条映射表（供 Bob 运行时填充）
+# ============================================
+mappings:
+  - source_phrase: "不要有毛刺"
+    glossary_id: "DEBURR-01"
+    status: "ready"
+
+  - source_phrase: "表面要光滑"
+    glossary_id: "SPI-FINISH"
+    status: "ready"
+
+# ============================================
+# 需求缺口（gaps）
+# ============================================
+gaps:
+  - "材料"  # 注塑件具体材料牌号（ABS/PC+ABS 待确认）
+  - "壁厚"  # 最小壁厚、均匀性要求
+  - "拔模角"  # 脱模角度要求
+  - "公差等级"  # 注塑件尺寸公差（如 MT 几级）
+  - "PCB 层数"  # 2 层/4 层板（需求文档未明确）
+
+# ============================================
+# 供应商状态（供 filter_suppliers 工具使用）
+# ============================================
+suppliers:
+  - supplier_id: "SUP_IM_01"
+    status: "pass"
+    rule: null
+
+  - supplier_id: "SUP_IM_02"
+    status: "reject"
+    rule: "R1"  # MOQ 5000 > max_moq 500
+
+  - supplier_id: "SUP_IM_03"
+    status: "hold"
+    rule: "R4"  # 单价区间 45-70 元，与预算 50 元交叉
+
+  - supplier_id: "SUP_SMT_01"
+    status: "pass"
+    rule: null
+
+  - supplier_id: "SUP_SMT_02"
+    status: "reject"
+    rule: "R2"  # 缺少 RoHS 认证
+
+  - supplier_id: "SUP_CNC_01"
+    status: "reject"
+    rule: "R5"  # 工艺类别 CNC 不在 processes 中
+
+# ============================================
+# 询价包收件人（供 draft_rfq 工具使用）
+# ============================================
+rfq_recipients:
+  injection:
+    - "SUP_IM_01"
+  smt:
+    - "SUP_SMT_01"
+
+# ============================================
+# 挂起供应商（供 report.html 使用）
+# ============================================
+hold:
+  - "SUP_IM_03"

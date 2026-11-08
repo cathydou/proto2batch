@@ -1,7 +1,14 @@
-.venv/
+# Python
+venv/
 __pycache__/
 *.pyc
-.env
-.env.*
+*.pyo
+.pytest_cache/
+
+# 输出
 out/
+*.log
+
+# 系统
 .DS_Store
+.env

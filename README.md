@@ -1,7 +1,23 @@
 # SupplyChain-Agent
 
-本地供应链决策工具。读取硬件项目中的 BOM 与需求文档，对照工艺词表整理制造要求，用代码执行起订量、认证和预算规则，并生成分工艺询价单。
+面向早期硬件团队的供应链智能决策体。
 
-IBM Bob 用于开发这套工具，并在演示视频中作为调用工具的操作者。
+## 快速开始
 
-产品需求见 [docs/PRD.md](docs/PRD.md)。
+\`\`\`bash
+# 1. 激活虚拟环境
+source venv/bin/activate
+
+# 2. 安装依赖
+pip install -r requirements.txt
+
+# 3. 运行
+python -m supplychain run cases/esp32_desktop_robot
+\`\`\`
+
+## 项目结构
+
+- `cases/` - 样例输入（BOM、需求文档、固件配置）
+- `src/supplychain/` - 核心代码
+- `data/` - 策略文件、词表、供应商数据
+- `out/` - 输出目录（trace.json、report.html、询价包）

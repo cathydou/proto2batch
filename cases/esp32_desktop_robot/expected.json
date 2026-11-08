@@ -1,31 +1,123 @@
 {
+  "_comment": "Gold-path assertion for esp32_desktop_robot (AICat desktop robotic cat). Auto-computed from bom.csv @ batch_qty=500 then human-reviewed. Formula: demand = ceil(qty_per_unit * batch_qty * (1 + loss_buffer_pct/100)).",
+
   "case_id": "esp32_desktop_robot",
   "batch_qty": 500,
-  "processes": ["Injection_Molding", "PCB_Assembly"],
-  "mappings": [
-    {
-      "source_phrase": "不要有毛刺",
-      "glossary_id": "DEBURR-01",
-      "status": "ready"
+
+  "bom_stats": {
+    "total_line_items": 59,
+    "by_process": {
+      "PCB_Assembly":      32,
+      "Injection_Molding": 12,
+      "Assembly":           3,
+      "Packaging":          4,
+      "Hardware":           8
     },
-    {
-      "source_phrase": "表面要光滑",
-      "glossary_id": "SPI-FINISH",
-      "status": "needs_human"
+    "total_demand_at_500_units": {
+      "PCB_Assembly":      134455,
+      "Injection_Molding":   7575,
+      "Assembly":            4585,
+      "Packaging":           2000,
+      "Hardware":           27500
     }
+  },
+
+  "processes": [
+    "PCB_Assembly",
+    "Injection_Molding",
+    "Assembly",
+    "Packaging",
+    "Hardware"
   ],
-  "gaps": ["材料", "壁厚", "拔模角"],
+
+  "line_demands": [
+    {"line_no": 1,  "component_name": "ESP32-S3R8 主控芯片",         "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 0, "demand_at_500": 500},
+    {"line_no": 2,  "component_name": "Flash 存储芯片",              "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 0, "demand_at_500": 500},
+    {"line_no": 3,  "component_name": "3.3V LDO 稳压器",            "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 4,  "component_name": "5V 降压 DC-DC",              "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 5,  "component_name": "DC-DC 功率电感",               "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 0, "demand_at_500": 500},
+    {"line_no": 6,  "component_name": "锂电池充电管理 IC",              "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 7,  "component_name": "电池保护 IC 组合",              "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 8,  "component_name": "摄像头模组",                   "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 2, "demand_at_500": 510},
+    {"line_no": 9,  "component_name": "摄像头 FPC 连接器",             "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 10, "component_name": "I2S 功放芯片",                "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 11, "component_name": "MEMS 硅麦",                   "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 2, "demand_at_500": 510},
+    {"line_no": 12, "component_name": "腔体扬声器",                   "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 13, "component_name": "LCD 屏幕模组",                 "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 2, "demand_at_500": 510},
+    {"line_no": 14, "component_name": "LCD FPC 连接器",               "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 15, "component_name": "PWM 舵机驱动芯片",              "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 16, "component_name": "总线舵机驱动芯片",               "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 17, "component_name": "三态 UART 缓冲器",              "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 18, "component_name": "2.4G 陶瓷贴片天线",             "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 19, "component_name": "射频匹配网络 — 电容",            "process": "PCB_Assembly",      "qty_per_unit": 4,   "loss_buffer_pct": 1, "demand_at_500": 2020},
+    {"line_no": 20, "component_name": "射频匹配网络 — 电感",            "process": "PCB_Assembly",      "qty_per_unit": 3,   "loss_buffer_pct": 1, "demand_at_500": 1515},
+    {"line_no": 21, "component_name": "40MHz 主控晶振",               "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 22, "component_name": "32.768kHz RTC 晶振",          "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 23, "component_name": "贴片电容 多值",                 "process": "PCB_Assembly",      "qty_per_unit": 120, "loss_buffer_pct": 2, "demand_at_500": 61200},
+    {"line_no": 24, "component_name": "贴片电阻 多值",                 "process": "PCB_Assembly",      "qty_per_unit": 100, "loss_buffer_pct": 2, "demand_at_500": 51000},
+    {"line_no": 25, "component_name": "ESD 保护器件",                 "process": "PCB_Assembly",      "qty_per_unit": 2,   "loss_buffer_pct": 1, "demand_at_500": 1010},
+    {"line_no": 26, "component_name": "USB CC 配置电阻",               "process": "PCB_Assembly",      "qty_per_unit": 2,   "loss_buffer_pct": 1, "demand_at_500": 1010},
+    {"line_no": 27, "component_name": "USB Type-C 母座",              "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 28, "component_name": "锂电池连接器",                  "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 29, "component_name": "舵机信号连接器",                 "process": "PCB_Assembly",      "qty_per_unit": 8,   "loss_buffer_pct": 2, "demand_at_500": 4080},
+    {"line_no": 30, "component_name": "SWD 调试排针座",                "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 31, "component_name": "主体上壳",                     "process": "Injection_Molding", "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 32, "component_name": "主体下壳",                     "process": "Injection_Molding", "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 33, "component_name": "屏幕前面板",                   "process": "Injection_Molding", "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 34, "component_name": "左耳组件",                     "process": "Injection_Molding", "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 35, "component_name": "右耳组件",                     "process": "Injection_Molding", "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 36, "component_name": "嘴巴组件",                     "process": "Injection_Molding", "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 37, "component_name": "尾巴组件",                     "process": "Injection_Molding", "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 38, "component_name": "前腿组件（左）",                 "process": "Injection_Molding", "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 39, "component_name": "前腿组件（右）",                 "process": "Injection_Molding", "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 40, "component_name": "后腿组件（左）",                 "process": "Injection_Molding", "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 41, "component_name": "后腿组件（右）",                 "process": "Injection_Molding", "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 42, "component_name": "脚垫",                        "process": "Injection_Molding", "qty_per_unit": 4,   "loss_buffer_pct": 1, "demand_at_500": 2020},
+    {"line_no": 43, "component_name": "总线舵机 x4",                  "process": "Assembly",          "qty_per_unit": 4,   "loss_buffer_pct": 2, "demand_at_500": 2040},
+    {"line_no": 44, "component_name": "微型 PWM 舵机 x4",             "process": "Assembly",          "qty_per_unit": 4,   "loss_buffer_pct": 2, "demand_at_500": 2040},
+    {"line_no": 45, "component_name": "3.7V 1000mAh 锂聚合物电池",     "process": "Assembly",          "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 46, "component_name": "PCB 主板",                    "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 1, "demand_at_500": 505},
+    {"line_no": 47, "component_name": "SMT 贴片加工费",                "process": "PCB_Assembly",      "qty_per_unit": 1,   "loss_buffer_pct": 0, "demand_at_500": 500},
+    {"line_no": 48, "component_name": "产品彩盒",                     "process": "Packaging",         "qty_per_unit": 1,   "loss_buffer_pct": 0, "demand_at_500": 500},
+    {"line_no": 49, "component_name": "吸塑内托",                     "process": "Packaging",         "qty_per_unit": 1,   "loss_buffer_pct": 0, "demand_at_500": 500},
+    {"line_no": 50, "component_name": "产品说明书",                    "process": "Packaging",         "qty_per_unit": 1,   "loss_buffer_pct": 0, "demand_at_500": 500},
+    {"line_no": 51, "component_name": "USB 充电线",                   "process": "Packaging",         "qty_per_unit": 1,   "loss_buffer_pct": 0, "demand_at_500": 500},
+    {"line_no": 52, "component_name": "十字盘头螺丝 M2×4mm",            "process": "Hardware",          "qty_per_unit": 30,  "loss_buffer_pct": 0, "demand_at_500": 15000},
+    {"line_no": 53, "component_name": "十字盘头螺丝 M2×6mm",            "process": "Hardware",          "qty_per_unit": 10,  "loss_buffer_pct": 0, "demand_at_500": 5000},
+    {"line_no": 54, "component_name": "尼龙铜柱 M2×10mm+6mm",          "process": "Hardware",          "qty_per_unit": 4,   "loss_buffer_pct": 0, "demand_at_500": 2000},
+    {"line_no": 55, "component_name": "硅胶散热垫 5x5x1mm",             "process": "Hardware",          "qty_per_unit": 4,   "loss_buffer_pct": 0, "demand_at_500": 2000},
+    {"line_no": 56, "component_name": "FPC 排线 24Pin 0.5mm 15mm",    "process": "Hardware",          "qty_per_unit": 1,   "loss_buffer_pct": 0, "demand_at_500": 500},
+    {"line_no": 57, "component_name": "FPC 排线 8Pin 0.5mm 15mm",     "process": "Hardware",          "qty_per_unit": 1,   "loss_buffer_pct": 0, "demand_at_500": 500},
+    {"line_no": 58, "component_name": "舵机延长线 3Pin PH2.0 100mm",    "process": "Hardware",          "qty_per_unit": 4,   "loss_buffer_pct": 0, "demand_at_500": 2000},
+    {"line_no": 59, "component_name": "电池绝缘胶带",                   "process": "Hardware",          "qty_per_unit": 1,   "loss_buffer_pct": 0, "demand_at_500": 500}
+  ],
+
+  "mappings": [
+    {"source_phrase": "不要有毛刺", "glossary_id": "DEBURR-01", "status": "ready"},
+    {"source_phrase": "表面要光滑", "glossary_id": "SPI-FINISH", "status": "ready"}
+  ],
+
+  "gaps": [
+    "材料",
+    "壁厚",
+    "拔模角",
+    "公差等级",
+    "PCB 层数"
+  ],
+
   "suppliers": [
-    {"supplier_id": "SUP_IM_01", "status": "pass"},
-    {"supplier_id": "SUP_IM_02", "status": "reject", "rule": "R1"},
-    {"supplier_id": "SUP_IM_03", "status": "hold", "rule": "R4"},
+    {"supplier_id": "SUP_IM_01",  "status": "pass"},
+    {"supplier_id": "SUP_IM_02",  "status": "reject", "rule": "R1"},
+    {"supplier_id": "SUP_IM_03",  "status": "hold",   "rule": "R4"},
     {"supplier_id": "SUP_SMT_01", "status": "pass"},
     {"supplier_id": "SUP_SMT_02", "status": "reject", "rule": "R2"},
     {"supplier_id": "SUP_CNC_01", "status": "reject", "rule": "R5"}
   ],
+
   "rfq_recipients": {
     "injection": ["SUP_IM_01"],
-    "smt": ["SUP_SMT_01"]
+    "smt":       ["SUP_SMT_01"]
   },
+
   "hold": ["SUP_IM_03"]
 }
