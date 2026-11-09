@@ -1,8 +1,7 @@
 import csv
-import re
 from pathlib import Path
 
-from docling.document_converter import DocumentConverter
+from parse_requirements import parse_requirements
 
 
 def line_demand(qty_per_unit, loss_buffer_pct, batch_qty):
@@ -17,26 +16,14 @@ def read_chip(path):
     raise ValueError(f"missing chip in {path}")
 
 
-def read_requirements(path):
-    result = DocumentConverter().convert(str(path))
-    return result.document.export_to_markdown()
-
-
-def batch_qty_from_text(text):
-    match = re.search(r"首批数量\s*[：:]\s*(\d+)", text)
-    if match is None:
-        raise ValueError("requirements text has no 首批数量")
-    return int(match.group(1))
-
-
 def parse_bom(case_dir):
     case_dir = Path(case_dir)
     bom_path = case_dir / "bom.csv"
     pdf_path = case_dir / "requirements.pdf"
     firmware_path = case_dir / "firmware.yaml"
 
-    requirements_text = read_requirements(pdf_path)
-    batch_qty = batch_qty_from_text(requirements_text)
+    requirements = parse_requirements(pdf_path)
+    batch_qty = requirements["batch_qty"]
     chip = read_chip(firmware_path)
 
     components = []
@@ -64,7 +51,8 @@ def parse_bom(case_dir):
         "batch_qty": batch_qty,
         "chip": chip,
         "source_files": [bom_path.name, pdf_path.name, firmware_path.name],
-        "requirements_text": requirements_text,
+        "requirements_text": requirements["requirements_text"],
+        "requirements": requirements,
         "processes": processes,
         "components": components,
     }

@@ -1,86 +1,1336 @@
 [
   {
-    "supplier_id": "SUP_IM_01",
-    "name": "深圳精塑精密模具厂",
-    "category": "Injection_Molding",
-    "moq": 300,
-    "region": "Shenzhen_Baoan",
-    "certifications": ["ISO9001", "RoHS"],
-    "cert_source": "供应商资料自述，本期未核验证书",
-    "lead_time_days": 15,
-    "unit_price_min": 20,
-    "unit_price_max": 40,
-    "currency": "CNY",
-    "notes": "小批量 ABS 外壳"
-  },
-  {
-    "supplier_id": "SUP_IM_02",
-    "name": "东莞量产模塑",
-    "category": "Injection_Molding",
-    "moq": 5000,
-    "region": "Dongguan",
-    "certifications": ["ISO9001", "RoHS"],
-    "cert_source": "供应商资料自述，本期未核验证书",
-    "lead_time_days": 20,
-    "unit_price_min": 8,
-    "unit_price_max": 15,
-    "currency": "CNY",
-    "notes": "起订量高于本批数量"
-  },
-  {
-    "supplier_id": "SUP_IM_03",
-    "name": "佛山亮面工艺",
-    "category": "Injection_Molding",
-    "moq": 200,
-    "region": "Foshan",
-    "certifications": ["ISO9001", "RoHS"],
-    "cert_source": "供应商资料自述，本期未核验证书",
-    "lead_time_days": 18,
-    "unit_price_min": 45,
-    "unit_price_max": 70,
-    "currency": "CNY",
-    "notes": "单价区间跨过单件预算"
-  },
-  {
-    "supplier_id": "SUP_SMT_01",
-    "name": "苏州贴片",
+    "supplier_id": "SMT-SC-001",
+    "name": "深圳市全球威科技有限公司",
     "category": "PCB_Assembly",
-    "moq": 100,
-    "region": "Suzhou_SIP",
-    "certifications": ["ISO9001", "RoHS"],
-    "cert_source": "供应商资料自述，本期未核验证书",
-    "lead_time_days": 7,
-    "unit_price_min": 15,
-    "unit_price_max": 30,
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳宝安石岩",
+    "moq": null,
+    "certifications": [
+      "ISO9001:2015",
+      "ISO13485",
+      "IATF16949",
+      "RoHS(官网自称符合)"
+    ],
+    "business_type": [
+      "包工包料",
+      "来料加工"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
     "currency": "CNY",
-    "notes": "可贴片并烧录模组"
+    "lead_time_days": null,
+    "notes": "官网 https://www.pcba-smt.com ：2014年成立，8000㎡，7条SMT线；写明通过ISO9001:2015、ISO13485、IATF16949，车间符合RoHS。未公开MOQ/单价。未核验证书原件。"
   },
   {
-    "supplier_id": "SUP_SMT_02",
-    "name": "上海快焊",
+    "supplier_id": "SMT-SC-002",
+    "name": "深圳市一九四三科技有限公司",
     "category": "PCB_Assembly",
-    "moq": 100,
-    "region": "Shanghai",
-    "certifications": ["ISO9001"],
-    "cert_source": "供应商资料自述，本期未核验证书",
-    "lead_time_days": 10,
-    "unit_price_min": 12,
-    "unit_price_max": 25,
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳",
+    "moq": 1,
+    "certifications": [
+      "ISO9001:2015",
+      "ISO13485",
+      "IPC-A-610",
+      "RoHS(无铅锡膏工艺)"
+    ],
+    "business_type": [
+      "包工包料",
+      "来料加工"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
     "currency": "CNY",
-    "notes": "资料未列 RoHS"
+    "lead_time_days": 3,
+    "notes": "官网 https://www.sz1942.com ：关于我们写通过ISO9001:2015及IPC-A-610；SMT页写锡膏为无铅ROHS。打样1~20片，样品交期3~7工作日、中小批量2~4周。单价按点另议。lead_time_days取样品下限3。"
   },
   {
-    "supplier_id": "SUP_CNC_01",
-    "name": "中山数控",
+    "supplier_id": "SMT-SC-003",
+    "name": "深圳市港泉表贴技术有限公司",
+    "category": "PCB_Assembly",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳龙华大浪",
+    "moq": null,
+    "certifications": [
+      "ISO9001",
+      "IPC-A-610E",
+      "RoHS(全程ROHS工艺)"
+    ],
+    "business_type": [
+      "包工包料",
+      "来料加工"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 1,
+    "notes": "官网 https://www.smtsmt.com ：龙华天通工业园2栋5层；2016年ISO9000/ISO9001，全程ROHS工艺。宣传8小时快速交货、免工程费/开机费/钢网费、价格按点。未给具体点单价。lead_time_days按宣传快交取1，量产需另询。"
+  },
+  {
+    "supplier_id": "SMT-SC-004",
+    "name": "东莞市金而特电子有限公司",
+    "category": "PCB_Assembly",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-东莞虎门",
+    "moq": null,
+    "certifications": [
+      "ISO9001:2015",
+      "IATF16949",
+      "RoHS",
+      "REACH"
+    ],
+    "business_type": [
+      "包工包料",
+      "来料加工"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 http://www.smtket.com ：虎门镇田伍泰路4号；6条SMT+5条DIP。官网写ISO9001:2015、IATF16949，符合RoHS及REACH。百科称样品1~100片约1天，未在本次官网摘录中复核，故lead_time/moq不填。"
+  },
+  {
+    "supplier_id": "SMT-SC-005",
+    "name": "深圳市百千成电子有限公司",
+    "category": "PCB_Assembly",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳光明",
+    "moq": null,
+    "certifications": [
+      "ISO9001",
+      "ISO14001",
+      "ISO13485",
+      "IATF16949",
+      "RoHS(LinkedIn自称+官网无铅工艺)"
+    ],
+    "business_type": [
+      "包工包料"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 https://www.bqcdz.com ：深圳+马来西亚基地，官网资质为ISO9001/14001/13485/IATF16949，SMT写无铅工艺。RoHS/REACH见LinkedIn员工页，非证书原件。偏储能BMS/机器人EMS，小单门槛未公开。"
+  },
+  {
+    "supplier_id": "SMT-SC-006",
+    "name": "深圳华秋智联股份有限公司（华秋智造）",
+    "category": "PCB_Assembly",
+    "is_platform": true,
+    "channel": "online_automated",
+    "region": "华南-东莞洪梅（另有长沙SMT基地）",
+    "moq": 1,
+    "certifications": [
+      "ISO9001",
+      "ISO14001",
+      "ISO13485",
+      "IATF16949"
+    ],
+    "business_type": [
+      "包工包料",
+      "来料加工"
+    ],
+    "tax_invoice": "支持增值税发票(平台有发票制度页，专票需确认)",
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 1,
+    "notes": "SMT工厂地址：东莞市洪梅镇疏港大道4号。官网 https://www.hqpcb.com/hqsmt.html 写IATF16949、ISO13485、ISO9001、ISO14001；宣传物料齐套最快12小时。本次未检索到独立RoHS证书表述，RoHS需向其索取报告。moq=1来自公开介绍“1片起贴”，下单以平台规则为准。平台型：在线计价/下单，RFQ可走平台API而非邮件询价。"
+  },
+  {
+    "supplier_id": "SMT-SC-007",
+    "name": "东莞市新一电子有限公司",
+    "category": "PCB_Assembly",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-东莞樟木头",
+    "moq": null,
+    "certifications": [
+      "ISO9001:2015",
+      "IATF16949:2016",
+      "ISO13485:2016",
+      "ISO14001:2015",
+      "RoHS(无铅波峰设备，证书未检索到)"
+    ],
+    "business_type": [
+      "包工包料",
+      "来料加工"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 https://www.si-ltd.com ：樟木头镇樟洋富竹一街4号。体系认证齐全；DIP页展示日东无铅波峰焊。未见“已获RoHS证书”原文，合规需向工厂要检测报告。产能自称SMT 400万点/日。"
+  },
+  {
+    "supplier_id": "SMT-EC-001",
+    "name": "杭州捷配智能科技股份有限公司",
+    "category": "PCB_Assembly",
+    "is_platform": true,
+    "channel": "online_automated",
+    "region": "华东-杭州拱墅",
+    "moq": null,
+    "certifications": [
+      "ISO9001",
+      "IATF16949",
+      "ISO13485",
+      "UL",
+      "CQC"
+    ],
+    "business_type": [
+      "包工包料",
+      "来料加工"
+    ],
+    "tax_invoice": "支持增值税发票(官网有开票流程)",
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 2,
+    "notes": "官网 https://www.jiepei.com/smt.html 及业务介绍页：资质含ISO9001、IATF16949、ISO13485、UL、CQC。宣传30套以内48H、日本千住锡膏（无铅工艺，非独立RoHS证书编号）。公司地址为拱墅新天地商务中心，产线地址需下单确认。平台实时订单可见10pcs起。平台型：在线计价/下单。"
+  },
+  {
+    "supplier_id": "SMT-EC-002",
+    "name": "深圳嘉立创科技集团股份有限公司（嘉立创SMT）",
+    "category": "PCB_Assembly",
+    "is_platform": true,
+    "channel": "online_automated",
+    "region": "华南-珠海/惠州 + 华东-江苏涟水",
+    "moq": 2,
+    "certifications": [
+      "RoHS(平台无铅工艺)",
+      "ISO9001"
+    ],
+    "business_type": [
+      "包工包料",
+      "部分代料",
+      "来料加工"
+    ],
+    "tax_invoice": "支持增值税发票(平台可开)",
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 2,
+    "notes": "https://www.jlc-smt.com ：2片起贴，无铅含银锡膏；宣传SMT最快约48小时。集团基地含广东珠海/韶关/惠州、江苏涟水、江西万安。本次未在SMT官网摘到ISO9001证书编号，ISO9001状态需向其索证。旧文“0.01元/点”不作为现行报价。平台型自动化供应商：在线计价、系统下单、标准交期，RFQ/派单应走平台通道而非传统工厂询价。"
+  },
+  {
+    "supplier_id": "SMT-EC-003",
+    "name": "上海又仁电子科技有限公司",
+    "category": "PCB_Assembly",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华东-上海松江",
+    "moq": null,
+    "certifications": [
+      "ISO9001:2000(官网旧版表述)",
+      "RoHS未核到"
+    ],
+    "business_type": [
+      "包工包料",
+      "来料加工"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 https://www.pcb-youren.com ：松江区徐塘路58号5幢201。自称已通过ISO9001:2000（版本偏旧，有效性需索最新证书）。同时配备有铅/无铅回流与波峰，不能默认整厂RoHS。华东可询，但RoHS未过核验门槛。"
+  },
+  {
+    "supplier_id": "IM-SC-001",
+    "name": "东莞市宜泽模具有限公司",
+    "category": "Injection_Molding",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-东莞长安",
+    "moq": null,
+    "certifications": [
+      "ISO9001:2015",
+      "ISO13485:2016",
+      "IATF16949:2016",
+      "ISO14001:2015"
+    ],
+    "business_type": [
+      "包工包料",
+      "开模注塑",
+      "双色注塑",
+      "医疗无尘注塑"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 28,
+    "notes": "官网 https://www.yizemoulds.cn ：长安镇，约8000㎡/170人。明确ABS/PC/PP精密注塑、双色注塑、LSR、特种工程塑料。T1样品宣传最快4周。RoHS/REACH未在官网摘到独立证书，需索材料报告。单价/MOQ未公开。"
+  },
+  {
+    "supplier_id": "IM-SC-002",
+    "name": "广东永超科技智造有限公司",
+    "category": "Injection_Molding",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-东莞黄江",
+    "moq": null,
+    "certifications": [
+      "ISO9001:2015",
+      "ISO14001:2015",
+      "IATF16949",
+      "ISO13485",
+      "UL"
+    ],
+    "business_type": [
+      "包工包料",
+      "开模注塑",
+      "喷涂丝印",
+      "成品组装"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 https://www.dgyongchao.com ：黄江镇社贝村明珠二路8号，>30000㎡，员工约500。注塑机80T-1300T共65台，年产模具约600套，家电/医疗/汽车外壳。RoHS未在官网摘到独立证书。单价/MOQ未公开。"
+  },
+  {
+    "supplier_id": "IM-SC-003",
+    "name": "东莞市安普特双色模塑科技有限公司",
+    "category": "Injection_Molding",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-东莞茶山",
+    "moq": null,
+    "certifications": [
+      "ISO9001:2015",
+      "IATF16949:2016",
+      "ISO14001:2015",
+      "ISO45001:2018"
+    ],
+    "business_type": [
+      "包工包料",
+      "开模注塑",
+      "双色注塑",
+      "组装印刷"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 http://www.szamport.com ：松山湖东部生态园(茶山)，自建园约3万㎡。注塑机100+台，其中双色86台、三色4台、LSR 2台。擅长穿戴/耳机/三防手持外壳。RoHS未在官网摘到独立证书。单价/MOQ未公开。"
+  },
+  {
+    "supplier_id": "IM-SC-004",
+    "name": "东莞市捷凯实业有限公司",
+    "category": "Injection_Molding",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-东莞长安",
+    "moq": null,
+    "certifications": [
+      "ISO9001",
+      "RoHS(官网展示Rohs认证)"
+    ],
+    "business_type": [
+      "包工包料",
+      "开模注塑",
+      "双色注塑"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 9,
+    "notes": "官网 https://www.jksjmj.com ：长安镇新民社区新丰路9号。单色模具宣传9天出样、双色18天；高光SPI-A级、纹面MT级；分型夹线无段差/去打磨痕迹。材料案例ABS/TPU。20台注塑机。lead_time_days取单色出样9天。单价/MOQ未公开。"
+  },
+  {
+    "supplier_id": "IM-SC-005",
+    "name": "东莞市铭鸿精密注塑有限公司",
+    "category": "Injection_Molding",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-东莞横沥",
+    "moq": null,
+    "certifications": [
+      "ISO9001",
+      "ISO14001",
+      "TS16949",
+      "RoHS(来料检测报告)"
+    ],
+    "business_type": [
+      "包工包料",
+      "开模注塑",
+      "双色注塑",
+      "喷涂丝印"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 25,
+    "notes": "官网 http://dgmhzs.com ：横沥镇新四村黄塘路82号。双色机180-420T，单色130-160T；宣传开模到量产25天。材质可提供RoHS/SGS/MSDS/无卤报告。喷油移印镭雕。REACH未摘到。单价/MOQ未公开。"
+  },
+  {
+    "supplier_id": "IM-SC-006",
+    "name": "深圳市时代精密塑胶模具有限公司",
+    "category": "Injection_Molding",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳光明",
+    "moq": null,
+    "certifications": [
+      "ISO9001:2015",
+      "IATF16949:2016"
+    ],
+    "business_type": [
+      "包工包料",
+      "开模注塑",
+      "双色注塑"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "百科/企查查：光明区公明街道上村莲塘工业城C区第1栋，厂房约6500㎡。双色模、多腔模、嵌件成型、气辅模，年约300套模具。RoHS/REACH未核到。存在司法案件公开信息，下单前建议尽调。单价/MOQ未公开。"
+  },
+  {
+    "supplier_id": "IM-SC-007",
+    "name": "友信精密实业（深圳）有限公司",
+    "category": "Injection_Molding",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳宝安新桥",
+    "moq": null,
+    "certifications": [
+      "ISO9001",
+      "ISO14001",
+      "UL(注塑成型)"
+    ],
+    "business_type": [
+      "包工包料",
+      "开模注塑",
+      "喷涂丝印"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 http://www.isen.com.hk ：宝安新桥，约15000㎡/400人。模具+精密注塑+表面喷涂一条龙，汽车内饰/连接器/精密结构件。RoHS/REACH未在摘录中确认。单价/MOQ未公开。"
+  },
+  {
+    "supplier_id": "IM-EC-001",
+    "name": "宁波横河精密工业股份有限公司",
+    "category": "Injection_Molding",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华东-宁波",
+    "moq": null,
+    "certifications": [
+      "ISO9001",
+      "ISO14001",
+      "ISO13485",
+      "IATF16949"
+    ],
+    "business_type": [
+      "包工包料",
+      "开模注塑",
+      "部件组装"
+    ],
+    "tax_invoice": "13%增值税发票(上市公司一般纳税人，专票需确认)",
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "深交所创业板300539。精密塑料模具研发制造+注塑成型+组装，覆盖家电/汽车/卫浴/医疗部件。RoHS/REACH需向其索材料报告。偏中大批量，小批量快开模能力未在公开页量化。单价/MOQ未公开。"
+  },
+  {
+    "supplier_id": "IM-EC-002",
+    "name": "苏州鸿仁威尔电器有限公司",
+    "category": "Injection_Molding",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华东-苏州相城/吴中",
+    "moq": null,
+    "certifications": [
+      "ISO(官网有证书栏目，证书编号未核到)"
+    ],
+    "business_type": [
+      "包工包料",
+      "开模注塑",
+      "喷涂丝印"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 https://www.hoorenwell.com ：厂房约13000㎡，10万级无尘车间，进口电动注塑机TOYO/FANUC。产品页含PC+ABS塑料外壳、电子设备外壳、喷漆外观件。汽车内外饰双色注塑有技术文。ISO9001/RoHS证书扫描件未核到，索证后再准入。地址：相城锦阳路36号/吴中金枫南路1258号C幢。"
+  },
+  {
+    "supplier_id": "IM-EC-003",
+    "name": "杭州捷配智能科技股份有限公司",
+    "category": "Injection_Molding",
+    "is_platform": true,
+    "channel": "online_automated",
+    "region": "华东-杭州拱墅",
+    "moq": null,
+    "certifications": [
+      "ISO9001",
+      "IATF16949",
+      "ISO13485",
+      "UL",
+      "CQC"
+    ],
+    "business_type": [
+      "包工包料",
+      "开模注塑"
+    ],
+    "tax_invoice": "13%增值税发票(平台有开票流程，专票需确认)",
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "平台型：https://www.jiepei.com/moldproject.html 在线注塑/模具项目。材料表含ABS、PC、PC+ABS。体系认证来自集团PCB/PCBA业务介绍页，注塑产线是否同等覆盖需确认。RFQ应走在线计价而非工厂邮件。RoHS/REACH、SPI等级、双色/去毛刺未在注塑页量化。"
+  },
+  {
+    "supplier_id": "CNC-SC-001",
+    "name": "深圳市韦克快速成型科技有限公司（WayKen）",
     "category": "CNC_Machining",
-    "moq": 50,
-    "region": "Zhongshan",
-    "certifications": ["ISO9001", "RoHS"],
-    "cert_source": "供应商资料自述，本期未核验证书",
-    "lead_time_days": 12,
-    "unit_price_min": 30,
-    "unit_price_max": 45,
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳",
+    "moq": 1,
+    "certifications": [
+      "ISO9001"
+    ],
+    "business_type": [
+      "CNC精密加工",
+      "透明件抛光",
+      "喷砂阳极氧化"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
     "currency": "CNY",
-    "notes": "机加工，不承接本次注塑或贴片"
+    "lead_time_days": 7,
+    "notes": "官网 https://waykenrm.cn ：ISO9001。3/4/5轴+单点金刚石(SPDT)光学透明件/光导；材料含PMMA/PC。表面处理含打磨、喷砂、镜面抛光、阳极氧化。精密页宣称机加工Ra约0.2μm，未承诺Ra≤0.1μm。小批量手板，宣传7天内发货。AR/AF镀膜未在官网明确。单价未公开。"
+  },
+  {
+    "supplier_id": "CNC-SC-002",
+    "name": "深圳市信安精工有限公司",
+    "category": "CNC_Machining",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳宝安沙井/新桥",
+    "moq": 1,
+    "certifications": [
+      "ISO9001:2015"
+    ],
+    "business_type": [
+      "CNC精密加工",
+      "透明件抛光",
+      "镀膜(工艺文提及)"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 https://www.cnc-xap.com/cnc-acrylic-machining ：工厂沙井新桥东环路89号上高坡工业区3栋。光学级浇铸PMMA，单晶金刚石铣刀宣称无刀纹/无白雾，精铣Ra 0.2–0.4μm，检测可测Ra 0.02–0.4μm，未把Ra≤0.1μm写成标准保证。支持原型到批量。镀膜见工艺文，AR/AF需询价确认。LinkedIn写ISO9001:2015。单价未公开。"
+  },
+  {
+    "supplier_id": "CNC-SC-003",
+    "name": "东莞市东铭五金塑胶制品有限公司",
+    "category": "CNC_Machining",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-东莞",
+    "moq": null,
+    "certifications": [
+      "ISO9001"
+    ],
+    "business_type": [
+      "CNC精密加工",
+      "透明件抛光",
+      "加硬镀膜",
+      "丝印贴合"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 https://www.dm-lens.com ：PMMA/PC光学视窗、触摸面板；CNC精雕、激光裁切、镜面抛光、加硬镀膜、丝印背胶。自称ISO9001。偏面板/镜片量产，Ra≤0.1μm与AR/AF未在本次摘录量化。单价/MOQ/交期未公开。公开软文较多，建议索证验厂。"
+  },
+  {
+    "supplier_id": "CNC-SC-004",
+    "name": "深圳市翰泰精密机械有限公司",
+    "category": "CNC_Machining",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳",
+    "moq": null,
+    "certifications": [
+      "ISO9001:2015"
+    ],
+    "business_type": [
+      "CNC精密加工",
+      "表面处理"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 https://hanstartech.com ：约10000㎡，德国哈默五轴精度宣称0.002mm，蔡司三坐标。ISO9001:2015。表面处理菜单有，PMMA光学抛光/无刀纹/AR镀膜未在首页明确，更偏金属精密件。光学面板需单独询工艺。单价/MOQ未公开。"
+  },
+  {
+    "supplier_id": "CNC-SC-005",
+    "name": "东莞市锐进精密机械有限公司（Rejin CNC）",
+    "category": "CNC_Machining",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-东莞大朗",
+    "moq": 1,
+    "certifications": [
+      "ISO9001",
+      "IATF16949",
+      "RoHS"
+    ],
+    "business_type": [
+      "CNC精密加工",
+      "喷砂阳极氧化"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 https://www.rejincnc.com ：大朗黄草朗。3/5轴+车铣，1件到量产。工程塑料含POM/ABS/PEEK，PMMA光学透明件非核心。表面处理可一站。适合铝壳喷砂阳极氧化配套，光学PMMA需确认。单价未公开。"
+  },
+  {
+    "supplier_id": "CNC-SC-006",
+    "name": "RapidDirect（深圳在线CNC智造）",
+    "category": "CNC_Machining",
+    "is_platform": true,
+    "channel": "online_automated",
+    "region": "华南-深圳",
+    "moq": 1,
+    "certifications": [
+      "ISO9001"
+    ],
+    "business_type": [
+      "CNC精密加工",
+      "透明件抛光"
+    ],
+    "tax_invoice": "支持增值税发票(平台可开，专票需确认)",
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "平台型 https://www.rapiddirect.com/zh-CN/materials/pmma-acrylic-cnc-machining ：在线报价，PMMA CNC，公差宣传±0.125mm量级。ISO9001常见于其质量页。AR/AF、Ra≤0.1μm未作为标准项。RFQ走平台上传图纸。单价按图纸实时计价。"
+  },
+  {
+    "supplier_id": "CNC-SC-007",
+    "name": "深圳嘉立创科技集团股份有限公司（嘉立创CNC）",
+    "category": "CNC_Machining",
+    "is_platform": true,
+    "channel": "online_automated",
+    "region": "华南-韶关/珠海（集团基地）",
+    "moq": 1,
+    "certifications": [
+      "ISO9001(集团层面，CNC页证书号未核到)"
+    ],
+    "business_type": [
+      "CNC精密加工",
+      "抛光",
+      "喷砂阳极氧化"
+    ],
+    "tax_invoice": "支持增值税发票(平台可开)",
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 3,
+    "notes": "平台型 https://www.jlc-cnc.com ：一件起订，宣传3天交货。材料含亚克力。表面处理含抛光、喷砂、普通/硬质阳极氧化（铝件，韶关自营氧化线）。光学级无刀纹PMMA、AR/AF镀膜、Ra≤0.1μm未作为标准能力。RFQ走在线计价。"
+  },
+  {
+    "supplier_id": "CNC-EC-001",
+    "name": "苏州中维科精密塑胶科技有限公司",
+    "category": "CNC_Machining",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华东-苏州高新区浒关",
+    "moq": null,
+    "certifications": [],
+    "business_type": [
+      "CNC精密加工",
+      "光学面板铣切",
+      "丝印面板"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 http://www.szzhongweike.com ：浒关工业园大通路18号。光学PC板/光学亚克力板+精密CNC、高光切割、精雕、视窗面板、光学镜片精加工、丝印。ISO9001/RoHS/AR镀膜/Ra未在官网摘到，需索证。偏面板平面件源头厂。单价/MOQ未公开。"
+  },
+  {
+    "supplier_id": "CNC-EC-002",
+    "name": "宁波和美基业精密部件有限公司（HOMAKE）",
+    "category": "CNC_Machining",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华东-宁波",
+    "moq": 1,
+    "certifications": [
+      "ISO(官网自称ISO认证体系，证书号未核到)"
+    ],
+    "business_type": [
+      "CNC精密加工",
+      "抛光",
+      "喷砂阳极氧化",
+      "真空镀膜"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 7,
+    "notes": "官网 https://homake.com/zh/service/machining ：材料含PMMA/PC。表面处理含阳极氧化、抛光、喷砂、真空镀膜（偏装饰金属效果，非明确AR/AF）。原型1-100件，多数项目宣传5天或确认后7-20工作日。lead_time_days取下限7。光学无刀纹/Ra≤0.1μm未量化。单价未公开。"
+  },
+  {
+    "supplier_id": "CNC-EC-003",
+    "name": "昆山国正精密模具有限公司",
+    "category": "CNC_Machining",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华东-昆山",
+    "moq": 1,
+    "certifications": [
+      "ISO9001:2015"
+    ],
+    "business_type": [
+      "CNC精密加工",
+      "抛光",
+      "喷砂阳极氧化"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 14,
+    "notes": "官网 http://ksgzmold.com/special/cnc.html ：服务含光学组件。塑料CNC+金属。表面处理含磨光、喷砂、镜面抛光、阳极氧化。宣称Ra0.4μm、公差±0.005mm，产量1-1000。交期一般2-3周可加急。PMMA透明抛光/AR镀膜/Ra≤0.1μm未作为标准承诺。单价未公开。"
+  },
+  {
+    "supplier_id": "HW-SC-001",
+    "name": "东莞怡合达自动化股份有限公司",
+    "category": "Hardware",
+    "is_platform": true,
+    "channel": "online_automated",
+    "region": "华南-东莞横沥",
+    "moq": 1,
+    "certifications": [
+      "ISO9001:2015"
+    ],
+    "business_type": [
+      "五金标准件",
+      "紧固件现货",
+      "FA零部件"
+    ],
+    "tax_invoice": "支持增值税发票(平台可开，专票需确认)",
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 3,
+    "notes": "平台型 https://www.yiheda.com ：东莞横沥桃园二路33号，昆山子公司。招股书/官网：ISO9001:2015，紧固件+机械标准件，90%标准件3天内发货，适合小批量混批现货。SGS/RoHS需按SKU索报告。单价走在线选型，未公开统一价。"
+  },
+  {
+    "supplier_id": "HW-SC-002",
+    "name": "深圳力帆精密五金有限公司",
+    "category": "Hardware",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳龙华",
+    "moq": 1,
+    "certifications": [
+      "ISO9001(官网自称严格执行)",
+      "RoHS(店铺自称符合)"
+    ],
+    "business_type": [
+      "五金标准件",
+      "铜螺母铜柱",
+      "压铆螺母柱"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 1,
+    "notes": "官网 https://www.in-sail.com.cn ：龙华昌永路和平工业园金星大厦B座13楼。热熔/冷压/注塑铜螺母、压铆螺母柱、PCB端子。宣称ISO9001过程检验、标准品常备库存、现货24小时发出。RoHS见电商页自称。证书原件/SGS未在官网摘到。lead_time_days取现货下限1。"
+  },
+  {
+    "supplier_id": "HW-SC-003",
+    "name": "深圳晶力威硅胶科技有限公司",
+    "category": "Hardware",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳",
+    "moq": null,
+    "certifications": [
+      "ISO(官网自称)",
+      "SGS",
+      "RoHS",
+      "REACH",
+      "LFGB",
+      "FDA"
+    ],
+    "business_type": [
+      "硅胶辅料"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 3,
+    "notes": "官网 https://szkingwell.com ：产品页写通过ISO、SGS、ROHS、REACH、LFGB、FDA。样品交期3～5天，大货7～10天。适合硅胶垫/硅胶件打样及500套级小单，具体MOQ未量化。证书号未核到。lead_time_days取样品下限3。"
+  },
+  {
+    "supplier_id": "HW-SC-004",
+    "name": "深圳市莱美斯硅业有限公司",
+    "category": "Hardware",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳龙华大浪",
+    "moq": null,
+    "certifications": [
+      "ISO9001",
+      "RoHS",
+      "IATF16949:2016",
+      "UL(部分材料)"
+    ],
+    "business_type": [
+      "硅胶辅料",
+      "导热硅胶垫",
+      "电池绝缘胶带",
+      "PET绝缘片",
+      "模切辅料"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 https://www.lmsgy.com ：龙华大浪。原有导热硅胶片、硅胶泡棉垫、高透明硅胶片。自称ISO9001、产品符合RoHS；新闻写取得IATF16949:2016。现追加电池绝缘胶带、PET绝缘片及模切辅料，覆盖BOM电池绝缘及防护。单价/MOQ/交期未公开。"
+  },
+  {
+    "supplier_id": "HW-SC-005",
+    "name": "东莞市博利电业有限公司",
+    "category": "Hardware",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-东莞",
+    "moq": null,
+    "certifications": [
+      "ISO9001",
+      "IATF16949(原TS16949)",
+      "ISO14001"
+    ],
+    "business_type": [
+      "连接线线束"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 https://www.bolicable.com ：约25000㎡。线束页写自2004年起取得ISO9001、TS16949及ISO14001，家电线束可少量多样，线材UL。适合样机连接线打样。RoHS/SGS按料号索报告。单价/MOQ未公开。"
+  },
+  {
+    "supplier_id": "HW-SC-006",
+    "name": "东莞市景兴环保包装科技有限公司",
+    "category": "Packaging",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-东莞黄江",
+    "moq": null,
+    "certifications": [
+      "ISO9001:2015",
+      "ISO14001(历史认证资料)",
+      "FSC(需按单确认)"
+    ],
+    "business_type": [
+      "彩盒包材定制",
+      "吸塑内托",
+      "PET/PVC吸塑成型"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 https://www.jingxingprinting.cn ：黄江黄京坑百顺街18号骏发塑胶工业园2栋，约20000㎡。海德堡印刷+打样到粘盒。ISO9001:2015证书编号ZC25AQDB00186M，有效期至2028-08-12。支持设计打样、3C彩盒。业务类型另列吸塑内托、PET/PVC吸塑成型，覆盖BOM吸塑内托。FAQ写起订按项目规格确认，未承诺500套统一MOQ。单价未公开。"
+  },
+  {
+    "supplier_id": "HW-SC-007",
+    "name": "深圳嘉立创科技集团股份有限公司（嘉立创纸盒）",
+    "category": "Packaging",
+    "is_platform": true,
+    "channel": "online_automated",
+    "region": "华南-深圳/珠海等集团基地",
+    "moq": 1,
+    "certifications": [
+      "ISO9001(集团层面，纸盒页证书号未核到)"
+    ],
+    "business_type": [
+      "彩盒包材定制"
+    ],
+    "tax_invoice": "支持增值税发票(平台可开)",
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 1,
+    "notes": "平台型 https://www.jlc-zh.com ：1个起订/印，免费打样，宣传最快24H交货。覆盖纸盒、纸箱、彩盒。最适合500套以下样单。RoHS/SGS/油墨环保报告需按材质索取。RFQ走在线计价。lead_time_days取宣传下限1。"
+  },
+  {
+    "supplier_id": "HW-EC-001",
+    "name": "嘉善超亿精密五金股份有限公司",
+    "category": "Hardware",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华东-嘉善姚庄/临沪大道",
+    "moq": null,
+    "certifications": [
+      "ISO9001:2015"
+    ],
+    "business_type": [
+      "五金标准件"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 http://www.cyluosi.com ：嘉善临沪大道188号。自攻钉、机螺钉、钻尾钉、不锈钢及非标螺丝。获GB/T19001-2016/ISO9001:2015。承接来图来样。RoHS/SGS、小批量混批及500套级MOQ未在首页量化，需询。单价未公开。"
+  },
+  {
+    "supplier_id": "HW-EC-002",
+    "name": "宁波海信紧固件有限公司",
+    "category": "Hardware",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华东-宁波镇海九龙湖",
+    "moq": null,
+    "certifications": [
+      "ISO9001",
+      "ISO14001",
+      "ISO45001",
+      "CNAS ISO17025",
+      "CE"
+    ],
+    "business_type": [
+      "五金标准件"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 https://www.haixinfstn.com ：镇海九龙湖西经堂路267号。高强度螺母/螺栓/垫圈源头厂，年产约25000吨。体系页展示ISO9001/14001/45001。偏钢结构大批量，电子小螺丝/铜柱非核心，500套样单需确认是否承接。RoHS/SGS未作为电子辅料页标准项。单价未公开。"
+  },
+  {
+    "supplier_id": "HW-EC-003",
+    "name": "苏州印刷总厂有限公司",
+    "category": "Packaging",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华东-苏州工业园区",
+    "moq": null,
+    "certifications": [
+      "国家印刷示范企业(ISO编号本次未核到)"
+    ],
+    "business_type": [
+      "彩盒包材定制"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 http://www.sz-printing.com ：园区通园路236号。国家印刷示范企业、江苏省高新技术企业，约60年纸盒经验，彩盒/礼盒/说明书。质量体系页有流程，ISO9001证书号本次摘录未出现。偏品牌/药盒量产，500套级小单配合度需询。单价/MOQ未公开。"
+  },
+  {
+    "supplier_id": "SERVO-SC-001",
+    "name": "深圳飞特模型有限公司（Feetech）",
+    "category": "Assembly",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳龙岗横岗六约",
+    "moq": 1,
+    "certifications": [],
+    "business_type": [
+      "总线舵机",
+      "PWM舵机",
+      "OEM贴牌"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": 40,
+    "unit_price_max": 218,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "BOM第43行腿部料号STS3032的源头厂。官网型号页ST-3032-C001：https://www.feetechrc.com/zh/6v-45kg-magnetic-code-360-degree-serial-bus-steering-gear 。6V、堵转4.5kg.cm、额定1.5kg.cm、空心杯、金属齿、铝壳、360°磁编码（0～4096）、TTL半双工、反馈位置/速度/电压/温度/负载，外形32×12×27.5mm、约20g。联系页 https://www.feetech.cn/contact ：埔厦路60号厂房2楼，电话0755-89335266，并列出3个淘宝官方店。官方店检索摘录到STS3032挂牌¥40与¥218，价差过大，只作货架价，2040只（500台×4只×1.02损耗）合同价和交期未公开。零售可1只起。板上驱动IC为飞特SCS009，本条可直接对接。认证页未摘到证书编号。"
+  },
+  {
+    "supplier_id": "SERVO-SC-002",
+    "name": "深圳市幻尔科技有限公司（Hiwonder）",
+    "category": "Assembly",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳宝安新安中粮创智厂区",
+    "moq": 1,
+    "certifications": [],
+    "business_type": [
+      "总线舵机",
+      "教育机器人"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "曾用名深圳市乐幻索尔科技有限公司。官网 https://www.hiwonder.com.cn/ ，工商地址为宝安区新安街道兴东社区67区中粮创智厂区1栋4层。首页在售HX-08LCM：双轴8kg、磁编码、空心杯、360°总线舵机；淘宝旗舰店在售LX-224HV（页面标题为17/20kg、带位置反馈的串行总线舵机）。协议是幻尔总线，扭矩和安装尺寸都不同于STS3032的4.5kg、32×12×27.5mm，接到板上SCS009前必须改协议和腿部支架。国内单只价本次没有可靠数字：淘宝抓取出现¥4，与Robotshop上LX-224HV海外零售26.99美元对不上，两处都不写入单价。旗舰店可单只买，500套约2040只走对公询价。淘宝页出现“对公支付”，增值税专票未核到。"
+  },
+  {
+    "supplier_id": "SERVO-SC-003",
+    "name": "深圳市微雪电子有限公司（Waveshare）",
+    "category": "Assembly",
+    "is_platform": true,
+    "channel": "online_automated",
+    "region": "华南-深圳福田世贸广场",
+    "moq": 1,
+    "certifications": [],
+    "business_type": [
+      "总线舵机",
+      "舵机驱动板",
+      "在线零售"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": 99,
+    "unit_price_max": 99,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "1688企业页地址：福田区福田街道福南社区世贸广场2层202。在线商城 https://www.waveshare.net/shop/ST3215-Servo.htm ，ST3215，SKU 22414，19.5kg.cm@7.4V / 30kg.cm@12V，360°磁编码，反馈位置/负载/速度/电压，舵机与电机双模式。淘宝标题“微雪ST3215”挂牌¥99；官网价格由前端渲染，本次未取到，故单价只记这一条货架价。同店还有SC09（2.3kg小总线）、SC15（17kg）和ST/SC驱动板（配件挂牌¥24.24）。外形和扭矩都大于BOM的STS3032，不能装进现有腿部结构；与SCS009是否逐字节兼容要用现有驱动板实测。1件起订，适合打样和补货。2040只量产仍回到SERVO-SC-001询价。交期未公开。"
+  },
+  {
+    "supplier_id": "SERVO-MC-001",
+    "name": "深圳市银燕模型技术有限公司（EMAX银燕）",
+    "category": "Assembly",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳",
+    "moq": 1,
+    "certifications": [],
+    "business_type": [
+      "微型PWM舵机",
+      "无刷电机"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": 27,
+    "unit_price_max": 33,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "BOM第44行嘴巴/尾巴/双耳要的是2g/3.7g塑料齿180° PWM舵机，本条是尺寸最接近的品牌厂。华秋品牌页 https://www.hqchip.com/gongsi/50621.html ：公司自主设计生产模型配件，品牌站 www.yinyanmodel.com/ch/ （全文抽取失败；搜索摘要中的电话0755-29789944需再核对）。ES9051套件尺寸19.74×8.34×23.25mm。淘宝在售标题含ES9051/ES9251及2.5g、3.6g、4.1g、4.3g数码微型舵机，挂牌约¥27–¥33，按货架价填写，不是2040只合同价。PWM三线，可由板上PCA9685驱动。齿轮是塑料还是金属、2g档扭矩，官网规格表本次未核到。华秋该料现货显示0。厂址门牌未核到。500台×4只×1.02≈2040只，零售可1只起，工厂起订和交期未公开。SG90约23×12×29mm、9g，耳腔空间不够时不要用SG90替换本型号。"
+  },
+  {
+    "supplier_id": "SERVO-MC-002",
+    "name": "深圳飞特模型有限公司（Feetech PWM微型舵机）",
+    "category": "Assembly",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳龙岗横岗六约",
+    "moq": 1,
+    "certifications": [],
+    "business_type": [
+      "微型PWM舵机",
+      "金属齿9g舵机"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": 38,
+    "unit_price_max": 58,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "与SERVO-SC-001同一法人，PWM线可与STS3032合并下单。2023产品手册列出FS90（约10.5g、模拟180°、堵转1.5kg.cm、22.5×12.1×26.7mm）、FS90MG（金属齿、堵转2.2kg.cm）、FT90B低压数字款。手册 https://www.feetechrc.com/Data/feetechrc/upload/file/20230218/%E4%BA%A7%E5%93%81%E6%89%8B%E5%86%8C20230217.pdf 。淘宝官方店FS90MG挂牌¥38，另一条9g金属齿2kg挂牌¥58。这是SG90级别的9g舵机，PWM，接PCA9685。外形大于BOM第44行的2g/3.7g，耳/嘴安装位确认放得下再替换银燕ES9051/ES9251。500套约2040只。地址与电话同SERVO-SC-001，https://www.feetech.cn/contact 。交期未公开。"
+  },
+  {
+    "supplier_id": "SERVO-MC-003",
+    "name": "深圳市微雪电子有限公司（Waveshare 微型PWM舵机）",
+    "category": "Assembly",
+    "is_platform": true,
+    "channel": "online_automated",
+    "region": "华南-深圳福田世贸广场",
+    "moq": 1,
+    "certifications": [],
+    "business_type": [
+      "微型PWM舵机",
+      "在线零售"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "与SERVO-SC-003同一公司的PWM微型线。商城 https://www.waveshare.net/shop/SG90-Servo.htm ，SKU 15286，侧栏标SG90扭矩2kg/2.2kg；同店MG90S为金属齿2kg/2.8kg，WP90为2.3kg.cm铜齿数字180°紧凑舵机。官网单价由前端渲染，本次未取到，单价留空。独立卖家“辉盛SG90”淘宝挂牌¥7.80，不是微雪价格，不写入本条。SG90为9g级，大于BOM第44行2g/3.7g，结构确认放得下再用；量产表情轴优先SERVO-MC-001或SERVO-MC-002。平台1件起订。页面有7天无理由退换，这是售后条款，不是交期。2040只要先确认库存和批量价。"
+  },
+  {
+    "supplier_id": "BATT-SC-001",
+    "name": "深圳市格瑞普电池有限公司（Grepow）",
+    "category": "Assembly",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳龙华大浪华荣路",
+    "moq": 1,
+    "certifications": [
+      "ISO9001(百科写1999年取得，现行证书未核)",
+      "GB/CE/UN/UL(聚合物页自称，证书号未核)"
+    ],
+    "business_type": [
+      "锂聚合物电芯",
+      "电池组PACK",
+      "PCM/BMS"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": 31.25,
+    "unit_price_max": 31.25,
+    "currency": "CNY",
+    "lead_time_days": 7,
+    "notes": "BOM第45行是3.7V 1000mAh锂聚合物、带保护板、PH2.0插头，500台×1只×1.01损耗≈505只。官网 https://www.grepow.cn/ ，聚合物页 https://www.grepow.cn/ljhwdc.html ：软包可定制尺寸/电压/容量，接受OEM/ODM，工艺含电池组装与BMS/PCM，样品最快7天，故lead_time_days取样品下限7，505只大货交期未公开。百科地址为龙华大浪高峰社区华荣路格瑞普厂区。世强挂牌 GRP653542-1C-1S1P-3.7V-1000MAH 为¥31.25、现货0、一支起订，这是电芯货架价，未含已确认的PCM和PH2.0线。同一页的异形定制起订写5000，只适用于新开尺寸；电池仓能装进现成1000mAh软包就不要走异形，否则会撞上MOQ上限500。插头型号页面未逐条确认，询价单写明PCM+PH2.0。总部电话见官网18823312230。"
+  },
+  {
+    "supplier_id": "BATT-SC-002",
+    "name": "东莞市钜大电子有限公司（LARGE钜大锂电）",
+    "category": "Assembly",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-东莞东城景怡路",
+    "moq": null,
+    "certifications": [
+      "ISO9001",
+      "ISO14001",
+      "ISO45001",
+      "UN38.3",
+      "RoHS",
+      "REACH",
+      "UL",
+      "CE",
+      "CCC"
+    ],
+    "business_type": [
+      "定制电芯",
+      "锂电PACK",
+      "聚合物锂电池"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "关于页 https://m.juda.cn/about ：2002年成立，东城街道景怡路8号，注册资金3000万元，约15000㎡、280人。电芯到PACK到电源，聚合物卷绕/叠片线，PACK中心9条线，应用含机器人。体系认证写ISO9001/14001/45001；产品认证写UL、CB、CE、UN38.3、RoHS、REACH、CCC、CQC等，证书编号未核。电话400-666-3615。505只中小批量在其“多批次PACK”能力内，但起订数字、3.7V 1000mAh带PCM和PH2.0的单价与交期都未公开。8小时响应是销售响应，不是生产交期。"
+  },
+  {
+    "supplier_id": "BATT-SC-003",
+    "name": "深圳市冠力达电子有限公司",
+    "category": "Assembly",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳宝安沙井",
+    "moq": null,
+    "certifications": [],
+    "business_type": [
+      "聚合物锂电池",
+      "电池组PACK",
+      "18650电池组"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "官网 https://www.glida.cn ：宝安区沙井街道基达利工业园C2栋5楼，电话0755-29979729，邮箱glida@szglida.com。聚合物产品含353533圆形3.7V 350mAh等小软包，同时有PACK线。适合桌面机器人3.7V小容量模组，18650组体积通常放不进本项目电池仓，不作为第45行首选。官网称产品通过权威认证，证书名称和编号未摘到。PCM、PH2.0、505只起订、单价和交期均未公开，需按电池仓尺寸询价。"
+  },
+  {
+    "supplier_id": "COMP-EC-001",
+    "name": "深圳市立创电子商务有限公司（立创商城）",
+    "category": "Component_Distribution",
+    "is_platform": true,
+    "channel": "online_automated",
+    "region": "华南-深圳福田梅林（仓库在珠海斗门）",
+    "moq": 1,
+    "certifications": [],
+    "business_type": [
+      "电子元器件现货",
+      "BOM配单"
+    ],
+    "tax_invoice": "内地交货可开数电增值税专用发票(可用于抵扣，税率以发票为准)",
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 1,
+    "notes": "与SMT-EC-002嘉立创SMT同一集团、不同主体。本条只买元器件，不承接贴片。官网 https://www.szlcsc.com/ ，联系页 https://www.szlcsc.com/contact.html ：总部福田区中康路136号新一代产业园1栋8楼，仓库珠海斗门乾务镇先进电子工业园5栋，邮箱ic@szlcsc.com。工商名见36氪：深圳市立创电子商务有限公司。BOM配单 https://bom.szlcsc.com/ 。宣传现货最快4小时发货，lead_time_days取现货下限1，缺货另计。发票现行说明 https://www.szlcsc.com/help/302.html ：内地交货可开数电增值税专用发票；页面未写死税率13%。ESP32-S3R8商品页 https://item.szlcsc.com/3198292.html ，编号C2913194，乐鑫，QFN-56，编带；价格和库存由前端渲染，本次未取到，单价留空。OV2640在售的是微雪模块C359962（https://item.szlcsc.com/334779.html ，35.7×23.9mm），微雪官网该板写已停产，且不是BOM第8行的DVP 24Pin FPC模组，不能直接当摄像头料。阻容、PH/FPC连接器走目录检索和BOM配单。编带最小购买倍数以商品页为准。500颗主控在平台能力内，仍要先看C2913194实时库存。"
+  },
+  {
+    "supplier_id": "COMP-EC-002",
+    "name": "深圳华秋智联股份有限公司（华秋商城）",
+    "category": "Component_Distribution",
+    "is_platform": true,
+    "channel": "online_automated",
+    "region": "华南-深圳福田梅林（华南仓在东莞长安）",
+    "moq": 1,
+    "certifications": [],
+    "business_type": [
+      "电子元器件现货",
+      "BOM配单",
+      "海外代购"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": 1,
+    "notes": "与SMT-SC-006华秋智造同一集团、不同业务。本条是元器件商城 https://www.hqchip.com ，不把贴片厂当本条。曾用名深圳华秋电子有限公司。36氪注册地址：福田区梅林街道梅都社区中康路136号新一代产业园1栋501。DFM联系页写华南元器件仓在东莞长安镇建安路科谷工园B区2栋5楼。商城新闻写：自营现货5万种以上、可当日发货，BOM配单快至8小时，合作库存SKU约1000万。lead_time_days取自营现货当日发货的下限1，订货料另计。页脚有发票须知，本次未打开正文，专票和税率未核。首页可见0402电阻和连接器现货。ESP32-S3R8与OV2640模组本次没有打开到商品页，不能写成有现货，500台要在商城按料号复核库存后再配单。客服邮箱service@huaqiu.com。"
+  },
+  {
+    "supplier_id": "PCB-SC-001",
+    "name": "深圳嘉立创科技集团股份有限公司（嘉立创PCB）",
+    "category": "PCB_Fabrication",
+    "is_platform": true,
+    "channel": "online_automated",
+    "region": "华南-珠海/惠州（集团自有PCB基地，与SMT产线分开）",
+    "moq": 1,
+    "certifications": [],
+    "business_type": [
+      "裸板制造"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "与SMT-EC-002嘉立创SMT同一集团、不同产线。本条只做FR4裸板，不承接贴片。官网计价 https://www.jlc.com 。2026-09-21企业动态 https://www.jlc.com/portal/m7.html ：四层板460元/平方米（A1级、1.6mm、8张布），单双面板另调价，四层该次未上调；这是面积价，不是90×70mm单片价，工程费另计，单价留空。同页写样板和小批量、五大自有基地、四层走正片和LDI。BOM主板为FR4四层90×70mm、500片，面积约3.15㎡，落在其四层小批量范围。在线按片下单，moq记1；500片交期以计价页为准，不把历史加急文案写入lead_time_days。ISO9001/RoHS本次未在PCB页摘到证书编号。"
+  },
+  {
+    "supplier_id": "PCB-SC-002",
+    "name": "深圳华秋智联股份有限公司（华秋电路）",
+    "category": "PCB_Fabrication",
+    "is_platform": true,
+    "channel": "online_automated",
+    "region": "华南-深圳宝安沙井（另有九江PCB基地）",
+    "moq": 5,
+    "certifications": [
+      "IATF16949(官网自称，证书编号未核)"
+    ],
+    "business_type": [
+      "裸板制造"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "与SMT-SC-006华秋智造、华秋商城同一集团、不同工厂。本条只做裸板。联系页 https://www.hqchip.com/help/contact.html ：华南PCB厂深圳市宝安区沙井镇沙头裕民路6号，客服0755-83688678，下单0755-83863769/0755-83863719。DFM联系页另写九江工厂：九江市经开区城西港区爱民路2号。官网 https://www.hqpcb.com 写打样和中小批量、最高32层；首页写IATF16949。2026-11-09首页实时单可见四层5–250片，交期72H到6天，金额随尺寸变化，不能当成90×70mm单价。moq取页面常见5片起。BOM四层90×70mm、500片在其宣传的中小批量范围内，500片交期未单列。ISO9001/RoHS未从电路页原文摘入。"
+  },
+  {
+    "supplier_id": "FPC-SC-001",
+    "name": "深圳市诚暄电路科技有限公司",
+    "category": "FPC",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳宝安沙井",
+    "moq": null,
+    "certifications": [],
+    "business_type": [
+      "FPC打样",
+      "FPC小批量"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "专用FPC厂，不是线束厂，也不是SMT贴片厂。类别为FPC，只接BOM第56、57行，不进贴片询价。官网 http://www.sunafpc.com ：宝安区沙井镇联昇工业园，手机18118734090，传真0755-85273403，邮箱pcb888@126.com。页面写单双面、四层软板、摄像头FPC和FPC排线，样板自称24小时。双面打样标价200–300元/款、批量400–600元/平方米，是2020年前后页面价，不是15mm单条合同价，单价留空。对应BOM两款定制软板：24Pin与8Pin、0.5mm间距、约15mm，接摄像头和副板，需按Gerber打样。500套起订和交期未公开。"
+  },
+  {
+    "supplier_id": "FPC-SC-002",
+    "name": "深圳市卡博尔科技有限公司",
+    "category": "FPC",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳宝安福海沙井",
+    "moq": 1,
+    "certifications": [
+      "ISO9001:2016(官网自称)",
+      "IATF16949(官网自称)",
+      "ISO13485(官网自称)"
+    ],
+    "business_type": [
+      "FPC打样",
+      "FPC小批量"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "专用FPC/软硬结合板厂。类别为FPC，只接BOM第56、57行，不进贴片询价。官网 https://www.kbrfpc.com ：2009年起做FPC，员工200+，场地7500㎡，1–20层软板，样板和批量都接；首页自称ISO9001:2016、IATF16949、ISO13485，证书编号未核，RoHS未摘到。联系页 http://www.kbefpc.cn/contact ：宝安区福海街道沙井建安路10号泰丰工业园厂房5栋，王先生15818713562，sales17@kxrfpc.com。关联快板站写一片起做、并列出摄像头板和排线，moq记1。0.5mm间距、15mm、24Pin/8Pin短FPC需带补强和金手指图纸询价。单价和500套交期未公开。"
+  },
+  {
+    "supplier_id": "CABLE-SC-001",
+    "name": "深圳市和宏实业股份有限公司（惠州和宏线缆）",
+    "category": "Finished_Cable",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-深圳福田（办公）/惠州（线缆工厂）",
+    "moq": null,
+    "certifications": [],
+    "business_type": [
+      "ODM",
+      "成品线材"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "对应BOM包装项：USB Type-C to Type-A、1米、白色、带磁环、500条。官网 https://www.dnschina.com 产品线含Type-C线材 https://www.dnschina.com/list-130.html 。联系方式见制造页页脚：0755-83401338，办公地址深圳市福田区深圳国际创新中心A座23楼。线缆工厂页面 https://www.dnschina.com/show-119-200.html 标题为惠州和宏线缆，车间照片在列，惠州门牌本次未摘到。500条定制白线加磁环的起订、单价、交期未公开，需按图纸询价。证书本次未从品质页摘入。"
+  },
+  {
+    "supplier_id": "CABLE-SC-002",
+    "name": "东莞市洛联电子科技有限公司",
+    "category": "Finished_Cable",
+    "is_platform": false,
+    "channel": "factory_direct",
+    "region": "华南-东莞长安沙头",
+    "moq": null,
+    "certifications": [],
+    "business_type": [
+      "ODM",
+      "成品线材"
+    ],
+    "tax_invoice": null,
+    "unit_price_min": null,
+    "unit_price_max": null,
+    "currency": "CNY",
+    "lead_time_days": null,
+    "notes": "华南中小线材厂，做Type-C/Lightning数据线和磁吸连接器。企业名录登记地址：东莞市长安镇沙头社区沙区合隆路1号，成立2015-05-08。充电头网工厂简介 https://www.chongdiantou.com/archives/336437.html ：车间在二楼三楼约2600㎡，写有苹果MFi会员和2017年高新技术企业，ISO/RoHS证书编号未核。规格是1米C-to-A、白色、磁环，本次没有在售单价，500条起订和交期留空。下单前用电话核对产线是否仍在登记地址。"
   }
 ]

@@ -1,0 +1,108 @@
+import re
+from pathlib import Path
+
+from docling.document_converter import DocumentConverter
+
+PROSE_TO_PROCESS = {
+    "注塑外壳": "Injection_Molding",
+    "PCB贴片": "PCB_Assembly",
+}
+
+
+def read_requirements(path):
+    result = DocumentConverter().convert(str(path))
+    return result.document.export_to_markdown()
+
+
+def sentences_from_text(text):
+    body = re.sub(r"^#+.*$", "", text, flags=re.M)
+    parts = re.split(r"[。\n]+", body)
+    return [part.strip() for part in parts if part.strip()]
+
+
+def parse_requirements(pdf_path):
+    text = read_requirements(pdf_path)
+    colloquial = []
+    prose_processes = []
+    gaps = []
+    notes = []
+    batch_qty = None
+
+    for sentence in sentences_from_text(text):
+        if sentence.startswith("首批数量"):
+            match = re.search(r"(\d+)", sentence)
+            if match is None:
+                raise ValueError(f"batch quantity missing in: {sentence}")
+            batch_qty = int(match.group(1))
+        elif sentence.startswith("工艺"):
+            raw = re.split(r"[：:]", sentence, maxsplit=1)[1]
+            prose_processes = [item.strip() for item in re.split(r"[，,]", raw) if item.strip()]
+        elif "待确认" in sentence:
+            body = sentence.replace("待确认", "").removeprefix("外壳")
+            gaps = [item.strip() for item in re.split(r"[、,，]", body) if item.strip()]
+        elif "BOM" in sentence or "firmware.yaml" in sentence:
+            notes.append(sentence)
+        else:
+            colloquial.append(sentence)
+
+    if batch_qty is None:
+        raise ValueError("requirements text has no 首批数量")
+
+    return {
+        "source": Path(pdf_path).name,
+        "requirements_text": text,
+        "batch_qty": batch_qty,
+        "prose_processes": prose_processes,
+        "colloquial_requirements": colloquial,
+        "gaps": gaps,
+        "notes": notes,
+    }
+
+
+def complement_bom(parsed):
+    requirements = parsed["requirements"]
+    counts = {}
+    for component in parsed["components"]:
+        process = component["process"]
+        counts[process] = counts.get(process, 0) + 1
+
+    links = []
+    for phrase in requirements["prose_processes"]:
+        canonical = PROSE_TO_PROCESS.get(phrase.replace(" ", ""))
+        links.append(
+            {
+                "pdf_phrase": phrase,
+                "bom_process": canonical,
+                "bom_lines": counts.get(canonical, 0) if canonical else 0,
+            }
+        )
+    return {
+        "links": links,
+        "only_in_pdf": {
+            "colloquial_requirements": requirements["colloquial_requirements"],
+            "gaps": requirements["gaps"],
+        },
+        "only_in_bom": ["component_name", "mpn", "qty_per_unit", "demand"],
+    }
+
+
+if __name__ == "__main__":
+    from parser import parse_bom
+
+    case_dir = Path(__file__).resolve().parents[1] / "cases" / "esp32_desktop_robot"
+    parsed = parse_bom(case_dir)
+    requirements = parsed["requirements"]
+    complement = complement_bom(parsed)
+
+    print("--- unstructured text ---")
+    print(requirements["requirements_text"])
+    print("batch_qty", requirements["batch_qty"])
+    print("prose_processes", requirements["prose_processes"])
+    print("colloquial", requirements["colloquial_requirements"])
+    print("gaps", requirements["gaps"])
+    print("notes", requirements["notes"])
+    print("--- complement ---")
+    print("bom_lines", len(parsed["components"]))
+    for link in complement["links"]:
+        print(link)
+    print("only_in_pdf", complement["only_in_pdf"])

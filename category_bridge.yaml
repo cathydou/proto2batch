@@ -1,0 +1,33 @@
+# BOM 工艺名与供应商分类名分开存放。本文件是唯一的对应关系。
+links:
+  - bom_process: Hardware
+    supplier_categories: [Hardware, Hardware_Packaging]
+    business_types: [五金标准件, 紧固件现货, 铜螺母铜柱, 导热硅胶垫, 连接线线束, 硅胶辅料]
+  - bom_process: Packaging
+    supplier_categories: [Packaging, Hardware_Packaging]
+    business_types: [彩盒包材定制]
+  - bom_process: Assembly
+    supplier_categories: [Assembly]
+    business_types: [总线舵机, 微型PWM舵机, 锂聚合物电芯, 锂电PACK, 聚合物锂电池, 电池组PACK]
+  - bom_process: Injection_Molding
+    supplier_categories: [Injection_Molding]
+  - bom_process: PCB_Assembly
+    supplier_categories: [PCB_Assembly]
+    business_types: [包工包料, 来料加工, 部分代料]
+  - bom_process: CNC_Machining
+    supplier_categories: [CNC_Machining]
+  - bom_lines: [46]
+    supplier_categories: [PCB_Fabrication]
+    business_types: [裸板制造]
+  - bom_lines: [56, 57]
+    supplier_categories: [FPC]
+    business_types: [FPC打样, FPC小批量]
+  - bom_lines: [51]
+    supplier_categories: [Finished_Cable]
+    business_types: [成品线材]
+  - bom_lines: [49]
+    supplier_categories: [Packaging, Hardware_Packaging]
+    business_types: [吸塑内托, PET/PVC吸塑成型]
+  - bom_lines: [59]
+    supplier_categories: [Hardware, Hardware_Packaging]
+    business_types: [电池绝缘胶带, PET绝缘片, 模切辅料]

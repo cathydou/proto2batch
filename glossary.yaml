@@ -7,8 +7,10 @@ batch_qty: 500
 processes:
   - "Injection_Molding"
   - "PCB_Assembly"
-  - "Surface_Treatment"
   - "CNC_Machining"
+  - "Assembly"
+  - "Hardware"
+  - "Packaging"
 
 # ============================================
 # 术语词条库（10-20 条）
@@ -111,7 +113,7 @@ entries:
     phrases:
       zh: ["喷涂要均匀", "无橘皮", "无流挂"]
       en: ["uniform coating", "no orange peel", "no sags"]
-    applies_to: Surface_Treatment
+    applies_to: Injection_Molding
     requirement: "涂层外观均匀，无橘皮、流挂、颗粒、漏喷，附着力 0 级（百格测试）"
     source: "GB/T 9286-2006 色漆和清漆 划格试验"
     status: ready
@@ -141,7 +143,7 @@ entries:
     phrases:
       zh: ["AR镀膜", "防反射", "高透光", "无眩光"]
       en: ["AR coating", "anti-reflective", "high transmission", "anti-glare"]
-    applies_to: Surface_Treatment
+    applies_to: CNC_Machining
     requirement: "可见光透射比 ≥ 95%（550nm），反射率 ≤ 1%，膜层硬度 ≥ 6H（铅笔硬度），附着力 0 级（百格测试）"
     source: "GB/T 18910.64-2021 液晶显示器件; ASTM D3363-92A 铅笔硬度测试; GB/T 9286-2006 附着力测试"
     status: ready
@@ -167,46 +169,3 @@ gaps:
   - "拔模角"  # 脱模角度要求
   - "公差等级"  # 注塑件尺寸公差（如 MT 几级）
   - "PCB 层数"  # 2 层/4 层板（需求文档未明确）
-
-# ============================================
-# 供应商状态（供 filter_suppliers 工具使用）
-# ============================================
-suppliers:
-  - supplier_id: "SUP_IM_01"
-    status: "pass"
-    rule: null
-
-  - supplier_id: "SUP_IM_02"
-    status: "reject"
-    rule: "R1"  # MOQ 5000 > max_moq 500
-
-  - supplier_id: "SUP_IM_03"
-    status: "hold"
-    rule: "R4"  # 单价区间 45-70 元，与预算 50 元交叉
-
-  - supplier_id: "SUP_SMT_01"
-    status: "pass"
-    rule: null
-
-  - supplier_id: "SUP_SMT_02"
-    status: "reject"
-    rule: "R2"  # 缺少 RoHS 认证
-
-  - supplier_id: "SUP_CNC_01"
-    status: "reject"
-    rule: "R5"  # 工艺类别 CNC 不在 processes 中
-
-# ============================================
-# 询价包收件人（供 draft_rfq 工具使用）
-# ============================================
-rfq_recipients:
-  injection:
-    - "SUP_IM_01"
-  smt:
-    - "SUP_SMT_01"
-
-# ============================================
-# 挂起供应商（供 report.html 使用）
-# ============================================
-hold:
-  - "SUP_IM_03"
