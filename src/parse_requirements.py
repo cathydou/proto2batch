@@ -4,8 +4,8 @@ from pathlib import Path
 from docling.document_converter import DocumentConverter
 
 PROSE_TO_PROCESS = {
-    "注塑外壳": "Injection_Molding",
-    "PCB贴片": "PCB_Assembly",
+    "injection-moldedenclosure": "Injection_Molding",
+    "PCBassembly": "PCB_Assembly",
 }
 
 
@@ -29,24 +29,24 @@ def parse_requirements(pdf_path):
     batch_qty = None
 
     for sentence in sentences_from_text(text):
-        if sentence.startswith("首批数量"):
+        if sentence.startswith("First batch quantity"):
             match = re.search(r"(\d+)", sentence)
             if match is None:
                 raise ValueError(f"batch quantity missing in: {sentence}")
             batch_qty = int(match.group(1))
-        elif sentence.startswith("工艺"):
+        elif sentence.startswith("Process"):
             raw = re.split(r"[：:]", sentence, maxsplit=1)[1]
             prose_processes = [item.strip() for item in re.split(r"[，,]", raw) if item.strip()]
-        elif "待确认" in sentence:
-            body = sentence.replace("待确认", "").removeprefix("外壳")
-            gaps = [item.strip() for item in re.split(r"[、,，]", body) if item.strip()]
+        elif sentence.startswith("To be confirmed"):
+            raw = re.split(r"[：:]", sentence, maxsplit=1)[1]
+            gaps = [item.strip() for item in re.split(r"[、,，]", raw) if item.strip()]
         elif "BOM" in sentence or "firmware.yaml" in sentence:
             notes.append(sentence)
         else:
             colloquial.append(sentence)
 
     if batch_qty is None:
-        raise ValueError("requirements text has no 首批数量")
+        raise ValueError("requirements text has no first batch quantity")
 
     return {
         "source": Path(pdf_path).name,

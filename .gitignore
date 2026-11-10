@@ -12,3 +12,5 @@ out/
 # 系统
 .DS_Store
 .env
+.contextforge/
+.bob/mcp.json

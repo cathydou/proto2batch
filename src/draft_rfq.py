@@ -1,0 +1,588 @@
+import csv
+import hashlib
+import io
+import re
+import warnings
+from pathlib import Path
+
+from openpyxl import Workbook
+from pypdf import PdfReader
+
+from filter_suppliers import judge_matched, load_active_processes, load_policy
+from normalize_process import load_glossary, normalize_phrases
+from parser import bom_batch_quantities, line_demand, read_chip, resolve_batch
+
+PACKAGES = {
+    "Injection_Molding": "rfq_injection",
+    "PCB_Assembly": "rfq_smt",
+}
+
+FILENAMES = [
+    "01_封面.txt",
+    "02_扩量BOM.csv",
+    "03_制造文件清单.txt",
+    "04_质量标准.txt",
+    "05_测试要求.txt",
+    "06_固件烧录要求.txt",
+    "07_包装与标签.txt",
+    "08_供应链条款.txt",
+    "09_商务条款.txt",
+    "10_排期要求.txt",
+    "11_报价回执模板.xlsx",
+]
+
+GAP_QUESTIONS = {
+    "材料": ("Injection_Molding", "Material is not specified."),
+    "壁厚": ("Injection_Molding", "Wall thickness is not specified."),
+    "拔模角": ("Injection_Molding", "Draft angle is not specified."),
+    "公差等级": ("Injection_Molding", "Tolerance grade is not specified."),
+    "PCB 层数": ("PCB_Assembly", "PCB layer count is not specified."),
+}
+
+# Frozen video cast from the PRD. Not the factory catalog in suppliers.json.
+SCRIPTED_SUPPLIERS = [
+    {
+        "supplier_id": "SUP_IM_01",
+        "name": "深圳精塑精密模具厂",
+        "category": "Injection_Molding",
+        "moq": 300,
+        "certifications": ["ISO9001", "RoHS"],
+        "lead_time_days": 15,
+        "unit_price_min": 20,
+        "unit_price_max": 40,
+        "currency": "CNY",
+    },
+    {
+        "supplier_id": "SUP_IM_02",
+        "name": "东莞量产模塑",
+        "category": "Injection_Molding",
+        "moq": 5000,
+        "certifications": ["ISO9001", "RoHS"],
+        "lead_time_days": None,
+        "unit_price_min": 8,
+        "unit_price_max": 15,
+        "currency": "CNY",
+    },
+    {
+        "supplier_id": "SUP_IM_03",
+        "name": "佛山亮面工艺",
+        "category": "Injection_Molding",
+        "moq": 200,
+        "certifications": ["ISO9001", "RoHS"],
+        "lead_time_days": None,
+        "unit_price_min": 45,
+        "unit_price_max": 70,
+        "currency": "CNY",
+    },
+    {
+        "supplier_id": "SUP_SMT_01",
+        "name": "苏州贴片",
+        "category": "PCB_Assembly",
+        "moq": 100,
+        "certifications": ["ISO9001", "RoHS"],
+        "lead_time_days": None,
+        "unit_price_min": 15,
+        "unit_price_max": 30,
+        "currency": "CNY",
+    },
+    {
+        "supplier_id": "SUP_SMT_02",
+        "name": "上海快焊",
+        "category": "PCB_Assembly",
+        "moq": 100,
+        "certifications": ["ISO9001"],
+        "lead_time_days": None,
+        "unit_price_min": 12,
+        "unit_price_max": 25,
+        "currency": "CNY",
+    },
+    {
+        "supplier_id": "SUP_CNC_01",
+        "name": "中山数控",
+        "category": "CNC_Machining",
+        "moq": 50,
+        "certifications": ["ISO9001", "RoHS"],
+        "lead_time_days": None,
+        "unit_price_min": 30,
+        "unit_price_max": 45,
+        "currency": "CNY",
+    },
+]
+
+
+def sha256_text(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def write_text(path, body):
+    digest = sha256_text(body)
+    path.write_text(body.rstrip() + f"\n\nSHA-256: {digest}\n", encoding="utf-8")
+    return digest
+
+
+def read_declared_qty(pdf_path):
+    raw = Path(pdf_path).read_bytes()
+    if raw[:4] == b"%PDF":
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            reader = PdfReader(pdf_path, strict=False)
+            text = "".join(page.extract_text() or "" for page in reader.pages)
+    else:
+        text = raw.decode("utf-8")
+    match = re.search(r"First batch quantity:\s*(\d{2,6})", text)
+    if match is None:
+        raise ValueError(f"No first batch quantity in {pdf_path}")
+    return int(match.group(1)), text
+
+
+def colloquial_sentences(text):
+    sentences = []
+    for line in text.splitlines():
+        sentence = line.strip()
+        if sentence == "":
+            continue
+        if sentence.startswith("First batch quantity"):
+            continue
+        if sentence.startswith("Process"):
+            continue
+        if sentence.startswith("To be confirmed"):
+            continue
+        if "BOM" in sentence or "firmware.yaml" in sentence:
+            continue
+        sentences.append(sentence)
+    return sentences
+
+
+def read_bom(case_dir, batch_qty):
+    bom_path = Path(case_dir) / "bom.csv"
+    with bom_path.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    expanded = []
+    for row in rows:
+        qty = int(row["quantity_per_unit"])
+        loss = int(row["loss_buffer_pct"])
+        item = dict(row)
+        item["demand_qty"] = line_demand(qty, loss, batch_qty)
+        expanded.append(item)
+    return rows, expanded
+
+
+def price_band(supplier):
+    low = supplier.get("unit_price_min")
+    high = supplier.get("unit_price_max")
+    currency = supplier.get("currency") or ""
+    if low is None:
+        return ""
+    if high is None:
+        return f"{low} {currency}".strip()
+    return f"{low}-{high} {currency}".strip()
+
+
+def cert_text(supplier):
+    return ", ".join(str(item) for item in supplier.get("certifications") or [])
+
+
+def lead_text(supplier):
+    value = supplier.get("lead_time_days")
+    if value is None:
+        return "not stated"
+    return f"{value} days"
+
+
+def recipient_sort_key(supplier):
+    lead = supplier.get("lead_time_days")
+    moq = supplier.get("moq")
+    return (
+        lead is None,
+        lead if lead is not None else 0,
+        moq is None,
+        moq if moq is not None else 0,
+        supplier["supplier_id"],
+    )
+
+
+def judge_case(suppliers, policy, batch_qty, active_processes):
+    judged = []
+    by_id = {item["supplier_id"]: item for item in suppliers}
+    for supplier in suppliers:
+        status, rule = judge_matched(supplier, policy, batch_qty, active_processes)
+        judged.append({
+            "supplier": supplier,
+            "supplier_id": supplier["supplier_id"],
+            "status": status,
+            "rule": rule,
+        })
+    return judged, by_id
+
+
+def split_for_process(judged, process):
+    group = [item for item in judged if item["supplier"]["category"] == process]
+    passed = [item for item in group if item["status"] == "pass"]
+    held = [item for item in group if item["status"] == "hold"]
+    rejected = [item for item in group if item["status"] == "reject"]
+    passed.sort(key=lambda item: recipient_sort_key(item["supplier"]))
+    return passed, held, rejected
+
+
+def questions_for(process, phrase_result):
+    lines = []
+    for _label, (owner, question) in GAP_QUESTIONS.items():
+        if owner == process:
+            lines.append(question + " Value: empty.")
+    for item in phrase_result["matches"]:
+        if item["status"] != "needs_human":
+            continue
+        if process != "Injection_Molding":
+            continue
+        lines.append(
+            f"{item['glossary_id']}: {item['requirement']} Value: empty."
+        )
+    for item in phrase_result["gaps"]:
+        if process != "Injection_Molding":
+            continue
+        lines.append(f"{item['source_phrase']} Value: empty.")
+    if process == "PCB_Assembly" and not any(
+        item["status"] == "ready" for item in phrase_result["matches"]
+    ):
+        lines.append(
+            "No sentence in the requirements maps to a PCB assembly glossary entry. Value: empty."
+        )
+    return lines
+
+
+def ready_entries(process, phrase_result, glossary):
+    by_id = {entry["id"]: entry for entry in glossary["entries"]}
+    ready = []
+    for item in phrase_result["matches"]:
+        if item["status"] != "ready":
+            continue
+        entry = by_id[item["glossary_id"]]
+        if entry["applies_to"] != process:
+            continue
+        ready.append(item)
+    return ready
+
+
+def commercial_text(policy):
+    terms = policy["commercial_terms"]
+    return "\n".join([
+        f"Currency: {policy['currency']}.",
+        "Payment: 30% deposit before production. 70% after inspection passes, against a copy of the bill of lading.",
+        f"Incoterms: {terms['incoterms']}.",
+        f"Quote validity: {terms['quote_validity_days']} days.",
+        f"Lead-time tolerance: {terms['lead_time_tolerance_days']} days.",
+        f"Acceptance limit: unit-price minimum above {policy['budget_cap_per_unit']} {policy['currency']} is outside rule R3. This is not a requested unit price.",
+        "Tooling paid by the buyer is owned by the buyer.",
+        "Environmental: materials must meet RoHS 2.0 (2011/65/EU) and REACH, with a third-party report shipped with the goods.",
+        "Disputes: if a supplier quality problem causes rework or return after delivery, the supplier bears the direct material loss and rework labor, and replaces good parts within 7 days.",
+    ])
+
+
+def supplier_block(item):
+    supplier = item["supplier"]
+    rule = item["rule"] or "-"
+    return "\n".join([
+        f"ID: {supplier['supplier_id']}",
+        f"Name: {supplier['name']}",
+        f"Status: {item['status']} {rule}",
+        f"Unit price range: {price_band(supplier)}",
+        f"MOQ: {supplier.get('moq')}",
+        f"Lead time: {lead_text(supplier)}",
+        f"Certifications: {cert_text(supplier)}",
+    ])
+
+
+def cover_body(process, batch_qty, passed, held, rejected, questions):
+    lines = [
+        "RFQ summary",
+        "Project: AICat desktop robot, first batch",
+        f"Process: {process}",
+        f"Quantity: {batch_qty} finished units",
+        "",
+        "Recipients",
+    ]
+    if passed:
+        lines.extend(supplier_block(item) for item in passed)
+    else:
+        lines.append("No supplier passed the hard rules for this process.")
+    lines.extend(["", "On hold (not recipients)"])
+    if held:
+        lines.extend(supplier_block(item) for item in held)
+    else:
+        lines.append("None.")
+    lines.extend(["", "Rejections (not recipients)"])
+    if rejected:
+        lines.extend(supplier_block(item) for item in rejected)
+    else:
+        lines.append("None.")
+    lines.extend(["", "Confirmation questions"])
+    lines.extend(questions or ["None."])
+    return "\n".join(lines) + "\n"
+
+
+def bom_csv_text(rows):
+    fieldnames = [
+        "line_no",
+        "component_name",
+        "specification",
+        "mpn",
+        "manufacturer",
+        "quantity_per_unit",
+        "loss_buffer_pct",
+        "demand_qty",
+        "unit",
+        "rohs_status",
+        "notes",
+    ]
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=fieldnames, extrasaction="ignore", lineterminator="\n")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow(row)
+    return buffer.getvalue()
+
+
+def quality_body(process, ready):
+    lines = ["Workmanship and quality"]
+    if process == "PCB_Assembly":
+        lines.append("Standard: IPC-A-610 Class 2.")
+        lines.append("AOI is required for the assembled board.")
+    else:
+        lines.append("IPC-A-610 Class 2 and AOI apply to the PCB assembly package, not to this molded part.")
+    if ready:
+        lines.append("")
+        lines.append("Ready glossary entries")
+        for item in ready:
+            lines.append(f"{item['glossary_id']}: {item['requirement']}")
+    else:
+        lines.append("")
+        lines.append("No ready glossary entry applies to this process from the requirements text.")
+    return "\n".join(lines) + "\n"
+
+
+def design_body():
+    return "\n".join([
+        "Design package checklist",
+        "The case directory does not contain these files. Attach them before sending.",
+        "- Gerber",
+        "- Centroid / pick-and-place",
+        "- Schematic",
+        "Enclosure CAD and GD&T are out of this package.",
+        "",
+    ])
+
+
+def test_body():
+    return "\n".join([
+        "Test requirements",
+        "Select one. None is selected in this draft.",
+        "[ ] Factory performs the test",
+        "[ ] Basic power-on only",
+        "[ ] To be added",
+        "",
+    ])
+
+
+def firmware_body(process, chip):
+    lines = [
+        "Firmware and programming",
+        f"Chip from firmware.yaml: {chip}",
+    ]
+    if process == "PCB_Assembly":
+        lines.append("Program this chip on the assembled board.")
+        lines.append("The firmware image is not in this package.")
+    else:
+        lines.append("No firmware is programmed into the molded part.")
+        lines.append("The chip is listed so the product identity matches the PCB assembly package.")
+    return "\n".join(lines) + "\n"
+
+
+def packaging_body():
+    return "\n".join([
+        "Packaging and labeling",
+        "Quote the following. No label layout is specified.",
+        "- Inner pack, including ESD protection for the assembled board",
+        "- Barcode symbology",
+        "- Outer carton label fields: part name, quantity, lot code, RoHS mark",
+        "",
+    ])
+
+
+def schedule_body(policy):
+    days = policy["commercial_terms"]["quote_validity_days"]
+    return "\n".join([
+        "Schedule",
+        f"Quote validity: {days} days.",
+        "Reply deadline: to be confirmed by the buyer.",
+        "Pilot start date: to be confirmed by the buyer.",
+        "Delivery date: to be confirmed by the buyer.",
+        "",
+    ])
+
+
+def write_quote_workbook(path, rows, passed, held, rejected, digests):
+    book = Workbook()
+    quote = book.active
+    quote.title = "Quote"
+    headers = [
+        "line_no",
+        "mpn",
+        "component_name",
+        "demand_qty",
+        "unit_price",
+        "currency",
+        "nre",
+        "lead_time_days",
+        "moq",
+        "exceptions",
+    ]
+    quote.append(headers)
+    for row in rows:
+        quote.append([
+            int(row["line_no"]),
+            row["mpn"],
+            row["component_name"],
+            row["demand_qty"],
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        ])
+    reference = book.create_sheet("Reference")
+    reference.append([
+        "supplier_id",
+        "name",
+        "unit_price_min",
+        "unit_price_max",
+        "currency",
+        "moq",
+        "lead_time_days",
+        "certifications",
+    ])
+    for item in passed:
+        supplier = item["supplier"]
+        reference.append([
+            supplier["supplier_id"],
+            supplier["name"],
+            supplier.get("unit_price_min"),
+            supplier.get("unit_price_max"),
+            supplier.get("currency"),
+            supplier.get("moq"),
+            supplier.get("lead_time_days"),
+            cert_text(supplier),
+        ])
+    hold = book.create_sheet("Hold")
+    hold.append(["supplier_id", "name", "rule", "unit_price_min", "unit_price_max", "moq", "certifications"])
+    for item in held:
+        supplier = item["supplier"]
+        hold.append([
+            supplier["supplier_id"],
+            supplier["name"],
+            item["rule"],
+            supplier.get("unit_price_min"),
+            supplier.get("unit_price_max"),
+            supplier.get("moq"),
+            cert_text(supplier),
+        ])
+    rejections = book.create_sheet("Rejections")
+    rejections.append(["supplier_id", "name", "rule"])
+    for item in rejected:
+        rejections.append([item["supplier_id"], item["supplier"]["name"], item["rule"]])
+    manifest = book.create_sheet("Manifest")
+    manifest.append(["filename", "sha256"])
+    for name, digest in digests:
+        manifest.append([name, digest])
+    book.save(path)
+
+
+def draft_rfq(case_dir, suppliers, out_dir):
+    case_dir = Path(case_dir)
+    out_dir = Path(out_dir)
+    root = case_dir.parents[1] if case_dir.parent.name == "cases" else case_dir.parents[0]
+    if not (root / "policy.yaml").exists():
+        root = case_dir.resolve().parents[1]
+    policy = load_policy(root)
+    glossary = load_glossary(root)
+    active = load_active_processes(case_dir / "requirements.pdf")
+    declared, requirements_text = read_declared_qty(case_dir / "requirements.pdf")
+    with (case_dir / "bom.csv").open(newline="", encoding="utf-8") as handle:
+        raw_rows = list(csv.DictReader(handle))
+    batch_check = resolve_batch(declared, bom_batch_quantities(raw_rows))
+    if batch_check["status"] != "pass":
+        raise ValueError(batch_check["source_mismatch_reason"])
+    batch_qty = batch_check["batch_qty"]
+    expanded = []
+    for row in raw_rows:
+        item = dict(row)
+        item["demand_qty"] = line_demand(
+            int(row["quantity_per_unit"]),
+            int(row["loss_buffer_pct"]),
+            batch_qty,
+        )
+        expanded.append(item)
+    chip = read_chip(case_dir / "firmware.yaml")
+    phrase_result = normalize_phrases(colloquial_sentences(requirements_text), glossary["entries"])
+    judged, _by_id = judge_case(suppliers, policy, batch_qty, active)
+    written = {}
+    for process, folder_name in PACKAGES.items():
+        if process not in active:
+            raise ValueError(f"{process} is not in the requirements process line")
+        passed, held, rejected = split_for_process(judged, process)
+        questions = questions_for(process, phrase_result)
+        ready = ready_entries(process, phrase_result, glossary)
+        package_dir = out_dir / folder_name
+        package_dir.mkdir(parents=True, exist_ok=True)
+        process_rows = [row for row in expanded if row["process_category"] == process]
+        bodies = {
+            FILENAMES[0]: cover_body(process, batch_qty, passed, held, rejected, questions),
+            FILENAMES[2]: design_body(),
+            FILENAMES[3]: quality_body(process, ready),
+            FILENAMES[4]: test_body(),
+            FILENAMES[5]: firmware_body(process, chip),
+            FILENAMES[6]: packaging_body(),
+            FILENAMES[7]: "Supply chain terms\n" + commercial_text(policy) + "\n",
+            FILENAMES[8]: "Commercial terms\n" + commercial_text(policy) + "\n",
+            FILENAMES[9]: schedule_body(policy),
+        }
+        digests = []
+        digest = write_text(package_dir / FILENAMES[0], bodies[FILENAMES[0]])
+        digests.append((FILENAMES[0], digest))
+        csv_body = bom_csv_text(process_rows)
+        csv_digest = sha256_text(csv_body)
+        csv_path = package_dir / FILENAMES[1]
+        csv_path.write_text(csv_body + f"checksum,{csv_digest}\n", encoding="utf-8")
+        digests.append((FILENAMES[1], csv_digest))
+        for name in FILENAMES[2:10]:
+            digest = write_text(package_dir / name, bodies[name])
+            digests.append((name, digest))
+        write_quote_workbook(
+            package_dir / FILENAMES[10],
+            process_rows,
+            passed,
+            held,
+            rejected,
+            digests,
+        )
+        written[folder_name] = {
+            "process": process,
+            "recipients": [item["supplier_id"] for item in passed],
+            "hold": [item["supplier_id"] for item in held],
+            "rejected": [item["supplier_id"] for item in rejected],
+            "files": FILENAMES,
+            "line_count": len(process_rows),
+        }
+    return written
+
+
+if __name__ == "__main__":
+    root = Path(__file__).resolve().parents[1]
+    case_dir = root / "cases" / "esp32_desktop_robot"
+    out_dir = root / "out" / "esp32_desktop_robot"
+    result = draft_rfq(case_dir, SCRIPTED_SUPPLIERS, out_dir)
+    for name, item in result.items():
+        print(name, "lines", item["line_count"])
+        print("  recipients", item["recipients"])
+        print("  hold", item["hold"])
+        print("  rejected", item["rejected"])

@@ -20,20 +20,20 @@ entries:
   - id: DEBURR-01
     phrases:
       zh: ["不要有毛刺", "无披锋", "去毛刺", "无飞边"]
-      en: ["deburr", "remove flash", "no burr"]
+      en: ["deburr", "remove flash", "no burr", "No burrs."]
     applies_to: Injection_Molding
-    requirement: "注塑件全轮廓去披锋，分型线手感不可刮手，需有效去披锋处理；锐边需微倒角（R0.1-0.2mm），分型线与靠破面精修无飞边"
+    requirement: "Deburr the full contour of the molded part. The parting line must not feel sharp."
     source: "消费电子注塑件通用外观与机械加工检验规范（参考 GB/T 14486）"
     status: ready
 
   - id: SPI-FINISH
     phrases:
       zh: ["表面要光滑", "表面光洁", "外观要好"]
-      en: ["smooth surface", "good finish", "cosmetic quality"]
+      en: ["smooth surface", "good finish", "cosmetic quality", "The surface should be smooth."]
     applies_to: Injection_Molding
-    requirement: "外壳非透明区域采用 SPI-B1 等级抛光（600#砂纸，Ra 0.05-0.10μm），手感细腻无明显加工痕迹，拔模角符合该光洁度要求"
+    requirement: "Surface grade is to be confirmed. Candidates: SPI-B1, SPI-C1."
     source: "SPI (Society of the Plastics Industry) Mold Finish Standards"
-    status: ready
+    status: needs_human
 
   - id: INJ-SINK-01
     phrases:
@@ -158,7 +158,15 @@ mappings:
 
   - source_phrase: "表面要光滑"
     glossary_id: "SPI-FINISH"
+    status: "needs_human"
+
+  - source_phrase: "No burrs."
+    glossary_id: "DEBURR-01"
     status: "ready"
+
+  - source_phrase: "The surface should be smooth."
+    glossary_id: "SPI-FINISH"
+    status: "needs_human"
 
 # ============================================
 # 需求缺口（gaps）

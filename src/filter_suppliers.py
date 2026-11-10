@@ -23,36 +23,67 @@ def certification_met(supplier, required):
     return False
 
 
-def judge_matched(supplier, policy, batch_qty):
-    if supplier.get("moq") is None or supplier.get("unit_price_min") is None:
+def judge_matched(supplier, policy, batch_qty, active_processes):
+    if supplier.get("category") not in active_processes:
+        return "reject", "R5"
+    for required in policy["certifications_required"]:
+        if not certification_met(supplier, required):
+            return "reject", "R2"
+    moq = supplier.get("moq")
+    if moq is None:
+        return "incomplete", None
+    if moq > policy["max_moq"]:
+        return "reject", "R1"
+    if moq > batch_qty:
+        return "reject", "R6"
+    low = supplier.get("unit_price_min")
+    if low is None:
         return "incomplete", None
     cap = policy["budget_cap_per_unit"]
-    low = supplier["unit_price_min"]
     high = supplier.get("unit_price_max")
     if low > cap:
         return "reject", "R3"
     if high is not None and low <= cap < high:
         return "hold", "R4"
-    if supplier["moq"] > policy["max_moq"]:
-        return "reject", "R1"
-    if supplier["moq"] > batch_qty:
-        return "reject", "R6"
-    for required in policy["certifications_required"]:
-        if not certification_met(supplier, required):
-            return "reject", "R2"
     return "pass", None
 
 
-def filter_suppliers(bom_process, suppliers, policy, batch_qty, links):
+def filter_suppliers(bom_process, suppliers, policy, batch_qty, links, active_processes):
     judged = []
     for supplier in match_suppliers(bom_process, suppliers, links):
-        status, rule = judge_matched(supplier, policy, batch_qty)
+        status, rule = judge_matched(supplier, policy, batch_qty, active_processes)
         judged.append({
             "supplier_id": supplier["supplier_id"],
             "status": status,
             "rule": rule,
         })
     return judged
+
+
+def load_active_processes(pdf_path):
+    import re
+    import warnings
+
+    from pypdf import PdfReader
+    from parse_requirements import PROSE_TO_PROCESS
+
+    prose = {key.casefold(): value for key, value in PROSE_TO_PROCESS.items()}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        reader = PdfReader(pdf_path, strict=False)
+        text = "".join(page.extract_text() or "" for page in reader.pages)
+    for line in text.splitlines():
+        if not line.strip().startswith("Process"):
+            continue
+        raw = re.split(r"[:：]", line, maxsplit=1)[1]
+        names = []
+        for item in re.split(r"[,，]", raw):
+            key = item.strip().replace(" ", "").casefold()
+            if key not in prose:
+                raise ValueError(f"requirements process has no category: {item.strip()}")
+            names.append(prose[key])
+        return names
+    raise ValueError("requirements text has no process line")
 
 
 if __name__ == "__main__":
@@ -62,9 +93,13 @@ if __name__ == "__main__":
     suppliers = load_suppliers(root)
     glossary = yaml.safe_load((root / "glossary.yaml").read_text(encoding="utf-8"))
     batch_qty = glossary["batch_qty"]
+    active = load_active_processes(root / "cases" / "esp32_desktop_robot" / "requirements.pdf")
+    print("active_processes", active)
     for link in links:
-        process = link["bom_process"]
-        judged = filter_suppliers(process, suppliers, policy, batch_qty, links)
+        process = link.get("bom_process")
+        if process is None:
+            continue
+        judged = filter_suppliers(process, suppliers, policy, batch_qty, links, active)
         counts = {}
         for item in judged:
             counts[item["status"]] = counts.get(item["status"], 0) + 1

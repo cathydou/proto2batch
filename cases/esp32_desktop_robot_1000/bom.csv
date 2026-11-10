@@ -1,0 +1,60 @@
+line_no,component_name,process_category,specification,mpn,manufacturer,quantity_per_unit,unit,rohs_status,loss_buffer_pct,source_sheet,notes
+1,ESP32-S3R8 主控芯片,PCB_Assembly,QFN56 双核 LX7 240MHz 内置 8MB PSRAM 512KB SRAM,ESP32-S3R8,Espressif,1,个,Yes,0,PCBA 1.1,"""R8"" 表示内置 8MB PSRAM，无需外挂；唯一料号不可替换"
+2,Flash 存储芯片,PCB_Assembly,SOIC-8 16MB Quad SPI 100MHz,W25Q128JVSIQ,Winbond,1,个,Yes,0,PCBA 1.1,固件与表情素材存储；唯一料号
+3,3.3V LDO 稳压器,PCB_Assembly,SOT-223 800mA 输出 低压差,AMS1117-3.3,AMS,1,个,Yes,1,PCBA 1.2,主控及外设 3.3V 供电
+4,5V 降压 DC-DC,PCB_Assembly,SOT-23-5 3A 输出 1.5MHz 同步整流,SY8089AAC,Silergy,1,个,Yes,1,PCBA 1.2,舵机及功放 5V 供电；需外置功率电感（第5行）
+5,DC-DC 功率电感,PCB_Assembly,2.2µH ±30% 饱和电流≥3.5A DCR≤50mΩ SMD 封装,SWPA4020S2R2NT,待定,1,个,Yes,0,PCBA 1.2,SY8089AAC 外置电感；推荐顺络 SWPA4020S2R2NT 或同规格通用件
+6,锂电池充电管理 IC,PCB_Assembly,SOP-8 带保护 1A 充电,TP4056,Nanxin,1,个,Yes,1,PCBA 1.2,支持电池供电场景
+7,电池保护 IC 组合,PCB_Assembly,SOT-23-6 + TSSOP-8 过充过放,DW01A + FS8205A,待定,1,套,Yes,1,PCBA 1.2,过充过放及短路保护；国产可用
+8,摄像头模组,PCB_Assembly,DVP 接口 24Pin FPC 0.5mm 座 200 万像素,OV2640,OmniVision,1,个,Yes,2,PCBA 1.3,带 DVP 接口；OV2640 已逐步被 OV3660 替代，Agent 需确认采购渠道可用性
+9,摄像头 FPC 连接器,PCB_Assembly,24Pin 下接式 0.5mm 间距,0248085002,Molex,1,个,Yes,1,PCBA 1.3,板载摄像头座；可用莫仕同规格或国产替代
+10,I2S 功放芯片,PCB_Assembly,QFN-16 3W D 类 I2S 接口,MAX98357A,Maxim,1,个,Yes,1,PCBA 1.4,3W D 类音频功放
+11,MEMS 硅麦,PCB_Assembly,LGA 封装 I2S 数字输出 全向拾音,MSM261S4030H0R,Goertek,1,个,Yes,2,PCBA 1.4,数字输出；歌尔备选
+12,腔体扬声器,PCB_Assembly,15x11x3mm 1W 8Ω 带 FPC 连接,GSPK151103TN-8R1W,待定,1,个,Yes,1,PCBA 1.4,1511 方形腔体喇叭；赢海/福声等同规格可互换
+13,LCD 屏幕模组,PCB_Assembly,"1.83"" IPS ST7789 170x320 SPI 8Pin FPC 带 PCB 底板",MSP1901,LCDWIKI,1,个,Yes,2,PCBA 1.5,4 线 SPI；1.83 寸对应 1.9 寸标准模组；可用 BOE/京东方同规格替代
+14,LCD FPC 连接器,PCB_Assembly,8Pin 下接式 0.5mm 间距,0510250800,待定,1,个,Yes,1,PCBA 1.5,板载屏幕座；莫仕同规格或国产替代
+15,PWM 舵机驱动芯片,PCB_Assembly,TSSOP-28 I2C 16 路 PWM 可调频率,PCA9685PW,NXP,1,个,Yes,1,PCBA 1.6,驱动嘴巴/耳朵 4 个微型 PWM 舵机
+16,总线舵机驱动芯片,PCB_Assembly,TSSOP-16 半双工 UART 转总线协议,SCS009,Feetech,1,个,Yes,1,PCBA 1.6,驱动腿部 4 个总线舵机；独立 IC 非舵机内置
+17,三态 UART 缓冲器,PCB_Assembly,SOIC-14 四路三态缓冲,74HC126D,待定,1,个,Yes,1,PCBA 1.6,UART TX/RX 总线切换；NXP 或 TI 同型号
+18,2.4G 陶瓷贴片天线,PCB_Assembly,3.2mm x 1.6mm 片式天线 2.4GHz WiFi/BLE,2420AT43A50T,待定,1,个,Yes,1,PCBA 1.7,或替换为 PCB 板载天线
+19,射频匹配网络 — 电容,PCB_Assembly,0402 高压高频 C0G 电容 2.2pF~10pF 组合,RF Cap 0402,待定,4,颗,Yes,1,PCBA 1.7,ESP32-S3 射频匹配；具体容值参考硬件设计指南；Agent 按原理图选型
+20,射频匹配网络 — 电感,PCB_Assembly,0402 高频绕线电感 1nH~5.6nH 组合,RF Ind 0402,待定,3,颗,Yes,1,PCBA 1.7,ESP32-S3 射频匹配；具体感值参考硬件设计指南；Agent 按原理图选型
+21,40MHz 主控晶振,PCB_Assembly,3225 封装有源晶振 ±10ppm 3.3V,40MHz 3225,待定,1,个,Yes,1,PCBA 1.8,主控系统时钟；TDK 或 SiTime 同规格
+22,32.768kHz RTC 晶振,PCB_Assembly,2012 封装晶振 ±20ppm,32.768kHz 2012,待定,1,个,Yes,1,PCBA 1.8,RTC 实时时钟；EPSON 或同规格
+23,贴片电容 多值,PCB_Assembly,0402/0603 X7R 10µF/22µF/100nF 等共 120 颗,MLCC 多值,待定,120,颗,Yes,2,PCBA 1.8,滤波去耦共120颗；SMT 卷料损耗按2%计；Agent 按原理图 BOM 拆解为具体容值/精度/封装
+24,贴片电阻 多值,PCB_Assembly,0402 厚膜 10K/4.7K/1K 等 ±1% 共 100 颗,Thin Film Resistor 多值,待定,100,颗,Yes,2,PCBA 1.8,上下拉及限流共100颗；SMT 卷料损耗按2%计；Agent 按原理图 BOM 拆解为具体阻值/精度/封装
+25,ESD 保护器件,PCB_Assembly,SOT-23-6 双向 ESD 保护 15kV,USBLC6-2SC6,ST,2,个,Yes,1,PCBA 1.8,USB 及 IO 端口保护
+26,USB CC 配置电阻,PCB_Assembly,0402 5.1kΩ ±1% 1/16W 厚膜,RC0402FR-075K1L,待定,2,颗,Yes,1,PCBA 1.9,USB Type-C CC1/CC2 下拉电阻；国巨/厚声等同规格
+27,USB Type-C 母座,PCB_Assembly,16Pin 沉板式 SMT 贴装,USB4110-GF-A,待定,1,个,Yes,1,PCBA 1.9,充电及调试接口；莫仕或国产同规格
+28,锂电池连接器,PCB_Assembly,PH2.0-2P 卧式贴装式,PHR-2,Custom,1,套,Yes,1,PCBA 1.9,锂电池包接口含插头；JST 或国产同规格
+29,舵机信号连接器,PCB_Assembly,PH2.0-3P 卧式贴装式 x8,PHR-3,待定,8,个,Yes,2,PCBA 1.9,4 路 PWM + 4 路总线舵机
+30,SWD 调试排针座,PCB_Assembly,1.27mm 双排排针座 贴装式,1.27mm Header,待定,1,个,Yes,1,PCBA 1.9,SWD 烧录调试（可选）
+31,主体上壳,Injection_Molding,ABS 或 PC+ABS 注塑 表面喷漆或 IMD,Top Housing,Custom,1,件,Yes,1,结构件,500 台批量开模；Agent 按 3D 图发外协
+32,主体下壳,Injection_Molding,ABS 或 PC+ABS 注塑 含电池仓结构,Bottom Housing,Custom,1,件,Yes,1,结构件,500 台批量开模
+33,屏幕前面板,Injection_Molding,PMMA 亚克力 CNC 单件或量产开模 AR 镀膜,Front Panel PMMA,Custom,1,件,Yes,1,结构件,小批量 CNC；500 台改开模；需确认批量策略
+34,左耳组件,Injection_Molding,TPU 软胶 + ABS 骨架 双色注塑 含舵机安装位,Ear Left (TPU+ABS),Custom,1,件,Yes,1,结构件,500 台批量双色注塑
+35,右耳组件,Injection_Molding,TPU 软胶 + ABS 骨架 双色注塑 含舵机安装位,Ear Right (TPU+ABS),Custom,1,件,Yes,1,结构件,500 台批量双色注塑
+36,嘴巴组件,Injection_Molding,ABS 注塑 含舵机摇臂,Mouth Component,Custom,1,件,Yes,1,结构件,500 台批量开模
+37,尾巴组件,Injection_Molding,TPU 软胶注塑 含舵机摇臂,Tail Component,Custom,1,件,Yes,1,结构件,500 台批量注塑
+38,前腿组件（左）,Injection_Molding,ABS 注塑 含总线舵机安装位,Front Leg Left,Custom,1,件,Yes,1,结构件,500 台批量开模
+39,前腿组件（右）,Injection_Molding,ABS 注塑 含总线舵机安装位,Front Leg Right,Custom,1,件,Yes,1,结构件,500 台批量开模
+40,后腿组件（左）,Injection_Molding,ABS 注塑 含总线舵机安装位,Rear Leg Left,Custom,1,件,Yes,1,结构件,500 台批量开模
+41,后腿组件（右）,Injection_Molding,ABS 注塑 含总线舵机安装位,Rear Leg Right,Custom,1,件,Yes,1,结构件,500 台批量开模
+42,脚垫,Injection_Molding,硅胶注塑 防滑耐磨,Gripper Foot Pad,Custom,4,件,Yes,1,结构件,500 台批量注塑 共 4 件
+43,总线舵机 x4,Assembly,TTL 总线 360° 磁编码 4.5kg·cm 含安装支架,STS3032,Feetech,4,个,Yes,2,执行器,腿部驱动（4条腿）；不含尾巴
+44,微型 PWM 舵机 x4,Assembly,2g/3.7g 塑料齿 180° 含摇臂和螺丝,Mini Servo 2g,待定,4,个,Yes,2,执行器,嘴巴×1 + 尾巴×1 + 耳朵×2；Agent 选型匹配扭矩需求
+45,3.7V 1000mAh 锂聚合物电池,Assembly,带保护板 3.7V 1000mAh PH2.0 插头,3.7V 1000mAh LiPo,待定,1,个,Yes,1,电池,尺寸需配合电池仓；Agent 按电池仓空间选型
+46,PCB 主板,PCB_Assembly,FR4 四层板 90x70mm 含 Gerber 文件,PCB Mainboard,Custom,1,片,Yes,1,PCBA,需提供 Gerber/Centroid 制造文件；Agent 发包 PCB 厂
+47,SMT 贴片加工费,PCB_Assembly,按焊点数量计价 含回流焊及 AOI,SMT Assembly Fee,Custom,1,批,Yes,0,PCBA,IPC-A-610 Class 2 标准；Agent 发包贴片厂
+48,产品彩盒,Packaging,瓦楞纸彩盒 覆亚膜 带产品图 200g 铜版纸内页,Gift Box A4,Custom,1,个,Yes,0,包装物料,500 台批量印刷
+49,吸塑内托,Packaging,PVC 吸塑托 带隔腔 防静电,Blister Tray A4,Custom,1,个,Yes,0,包装物料,固定机身及配件位置
+50,产品说明书,Packaging,105x148mm 双胶版纸 四色印刷 折页,User Manual A4,Custom,1,份,Yes,0,包装物料,含快速入门指南
+51,USB 充电线,Packaging,Type-C to Type-A 1m 带磁环 白色,USB-C Cable 1M,Custom,1,根,Yes,0,包装物料,带 EMC 滤波磁环
+52,十字盘头螺丝 M2×4mm,Hardware,镀镍十字盘头机牙螺丝 类 DIN 965,M2x4 盘头,Custom,30,颗,Yes,0,紧固件辅料,机身组装 约 30 颗/台
+53,十字盘头螺丝 M2×6mm,Hardware,镀镍十字盘头机牙螺丝 类 DIN 965,M2x6 盘头,Custom,10,颗,Yes,0,紧固件辅料,电路板固定 约 10 颗/台
+54,尼龙铜柱 M2×10mm+6mm,Hardware,尼龙外螺纹 + 铜内孔柱 双通,M2x10 尼龙铜柱,Custom,4,颗,Yes,0,紧固件辅料,PCB 板与外壳间支撑
+55,硅胶散热垫 5x5x1mm,Hardware,导热硅胶垫 5x5x1mm 1.5W/m·K,Silicon Pad 5x5x1,Custom,4,片,Yes,0,紧固件辅料,主控及功放 IC 散热；共4片
+56,FPC 排线 24Pin 0.5mm 15mm,Hardware,FPC 翻盖排线 24Pin 0.5mm 间距 长度 15mm,FPC 24Pin 15mm,Custom,1,根,Yes,0,紧固件辅料,摄像头模组延长线
+57,FPC 排线 8Pin 0.5mm 15mm,Hardware,FPC 翻盖排线 8Pin 0.5mm 间距 长度 15mm,FPC 8Pin 15mm,Custom,1,根,Yes,0,紧固件辅料,屏幕模组延长线
+58,舵机延长线 3Pin PH2.0 100mm,Hardware,3Pin PH2.0 端子线 100mm UL1007 26AWG,Servo Wire 3P 100mm,Custom,4,根,Yes,0,紧固件辅料,总线舵机延长线
+59,电池绝缘胶带,Hardware,耐电解液聚酯绝缘胶带 10mm 宽,Battery Insulation Tape,Custom,1,卷,Yes,0,紧固件辅料,电池包绝缘保护
