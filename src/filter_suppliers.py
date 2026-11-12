@@ -36,15 +36,10 @@ def judge_matched(supplier, policy, batch_qty, active_processes):
         return "reject", "R1"
     if moq > batch_qty:
         return "reject", "R6"
-    low = supplier.get("unit_price_min")
-    if low is None:
+    if supplier.get("screen_on_price") is False:
+        return "pass", None
+    if supplier.get("unit_price_min") is None:
         return "incomplete", None
-    cap = policy["budget_cap_per_unit"]
-    high = supplier.get("unit_price_max")
-    if low > cap:
-        return "reject", "R3"
-    if high is not None and low <= cap < high:
-        return "hold", "R4"
     return "pass", None
 
 
@@ -62,16 +57,11 @@ def filter_suppliers(bom_process, suppliers, policy, batch_qty, links, active_pr
 
 def load_active_processes(pdf_path):
     import re
-    import warnings
 
-    from pypdf import PdfReader
-    from parse_requirements import PROSE_TO_PROCESS
+    from parse_requirements import PROSE_TO_PROCESS, read_requirements
 
     prose = {key.casefold(): value for key, value in PROSE_TO_PROCESS.items()}
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        reader = PdfReader(pdf_path, strict=False)
-        text = "".join(page.extract_text() or "" for page in reader.pages)
+    text = read_requirements(pdf_path)
     for line in text.splitlines():
         if not line.strip().startswith("Process"):
             continue

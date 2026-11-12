@@ -108,16 +108,16 @@
   "suppliers": [
     {"supplier_id": "SUP_IM_01",  "status": "pass"},
     {"supplier_id": "SUP_IM_02",  "status": "reject", "rule": "R1"},
-    {"supplier_id": "SUP_IM_03",  "status": "hold",   "rule": "R4"},
+    {"supplier_id": "SUP_IM_03",  "status": "pass"},
     {"supplier_id": "SUP_SMT_01", "status": "pass"},
     {"supplier_id": "SUP_SMT_02", "status": "reject", "rule": "R2"},
     {"supplier_id": "SUP_CNC_01", "status": "reject", "rule": "R5"}
   ],
 
   "rfq_recipients": {
-    "injection": ["SUP_IM_01"],
+    "injection": ["SUP_IM_01", "SUP_IM_03"],
     "smt":       ["SUP_SMT_01"]
   },
 
-  "hold": ["SUP_IM_03"]
+  "hold": []
 }

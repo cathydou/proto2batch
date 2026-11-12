@@ -2,7 +2,7 @@
 parse_bom — Sprint 1 Tool 1
 
 Reads a case directory that contains:
-  - requirements.pdf  (binary PDF; batch qty is extracted via pypdf text extraction)
+  - requirements.pdf  (read by Docling into markdown, then the batch line is extracted)
   - bom.csv           (columns: quantity_per_unit, loss_buffer_pct, process_category …)
 
 Returns a dict:
@@ -21,10 +21,9 @@ When status == "needs_human" the caller must NOT proceed with procurement calcul
 
 import csv
 import re
-import warnings
 from pathlib import Path
 
-from pypdf import PdfReader
+from parse_requirements import read_requirements
 
 
 # ---------------------------------------------------------------------------
@@ -41,16 +40,7 @@ def _read_declared_qty(case_dir: Path) -> int:
     if not req_path.exists():
         raise FileNotFoundError(f"requirements.pdf not found in {case_dir}")
 
-    # Try PDF extraction first
-    raw = req_path.read_bytes()
-    if raw[:4] == b"%PDF":
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            reader = PdfReader(req_path, strict=False)
-            text = "".join(page.extract_text() or "" for page in reader.pages)
-    else:
-        # Plain-text file (used in test fixtures)
-        text = req_path.read_text(encoding="utf-8", errors="replace")
+    text = read_requirements(req_path)
 
     match = re.search(r"First batch quantity:\s*(\d{2,6})", text)
     if match is None:

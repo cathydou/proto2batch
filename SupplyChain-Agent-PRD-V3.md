@@ -94,10 +94,10 @@ SupplyChain-Agent 的价值建立在两个不可拆分的层面，两者共同�
 
 | 时间段 | 画面 | 必须出现的事实 |
 |--------|------|----------------|
-| 0:00–0:25 | 仓库文件和 policy.yaml | 首批 500、MOQ 上限 500、RoHS + ISO9001、单件上限 50 元 |
+| 0:00–0:25 | 仓库文件和 policy.yaml | 首批 500、MOQ 上限 500、RoHS + ISO9001、一台成品不超过 50 元 |
 | 0:25–0:45 | Bob 收到自然语言指令 | 指令只描述任务，不写淘汰结论 |
 | 0:45–1:20 | 解析与词表 | "不要有毛刺"引用 DEBURR-01；"表面要光滑"停在候选等级；材料、壁厚、拔模角列为缺口 |
-| 1:20–2:15 | 淘汰与保留 | 至少 1 家通过、1 家因 MOQ、1 家因缺 RoHS、1 家因工艺不符、1 家因价格区间跨过预算而挂起 |
+| 1:20–2:15 | 淘汰与保留 | 至少 1 家通过、1 家因 MOQ、1 家因缺 RoHS、1 家因工艺不符。不因价格挂起。50 元是一台成品的总成本 |
 | 2:15–2:45 | 两封询价包 | 注塑一封，贴片一封；每封包含扩量BOM、质量标准、测试要求可选、供应链条款、商务条款和报价回执模板；缺口写成待工厂确认的问题 |
 | 2:45–3:00 | 报告尾部 | 人工仍需确认的清单；画面能对上 trace.json |
 
@@ -157,7 +157,7 @@ SupplyChain-Agent 的价值建立在两个不可拆分的层面，两者共同�
 
 ### 3.3 filter_suppliers
 
-**核心逻辑**：代码读取 policy.yaml，判定顺序固定为 R5→R2→R1→R6→R3；先命中的规则作为主原因。R4 不淘汰，状态为挂起。
+**核心逻辑**：代码读取 policy.yaml，判定顺序固定为 R5→R2→R1→R6。先命中的规则作为主原因。50 元是一台成品的总成本上限，不拿来筛选工厂报价。
 
 | 规则 | 条件 | 结果 |
 |------|------|------|
@@ -165,8 +165,7 @@ SupplyChain-Agent 的价值建立在两个不可拆分的层面，两者共同�
 | R2 认证 | 未同时具备 RoHS 与 ISO9001 | 拒绝 |
 | R1 策略起订量 | moq > max_moq | 拒绝 |
 | R6 批量 | moq > batch_qty | 拒绝 |
-| R3 预算地板 | unit_price_min > budget_cap_per_unit | 拒绝 |
-| R4 预算交叉 | unit_price_min ≤ budget_cap_per_unit < unit_price_max | 挂起 |
+| R3 / R4 单价 | 不使用。50 元是一台成品的总成本上限，不是工厂报价门槛 | 本案例不因价格拒绝或挂起 |
 
 **排序规则**：通过硬规则的供应商按交期升序、起订量升序排列。
 
@@ -238,7 +237,7 @@ RFQ_包/
 ```yaml
 max_moq: 500
 certifications_required: [RoHS, ISO9001]
-budget_cap_per_unit: 50
+finished_robot_cost_ceiling: 50
 currency: CNY
 ```
 
@@ -274,23 +273,20 @@ currency: CNY
   "certifications": ["ISO9001", "RoHS"],
   "cert_source": "供应商资料自述，本期未核验证书",
   "lead_time_days": 15,
-  "unit_price_min": 20,
-  "unit_price_max": 40,
-  "currency": "CNY",
-  "notes": "小批量 ABS 外壳"
+  "notes": "小批量 ABS 外壳。工厂报价不在档案里。"
 }
 ```
 
 **金路径 6 家（冻结后不可修改）：**
 
-| ID | 名称 | 类别 | MOQ | 认证 | 单价（元） | 结果 |
+| ID | 名称 | 类别 | MOQ | 认证 | 工厂报价 | 结果 |
 |----|------|------|-----|------|-----------|------|
-| SUP_IM_01 | 深圳精塑 | 注塑 | 300 | ISO9001, RoHS | 20–40 | 通过 |
-| SUP_IM_02 | 东莞量产模塑 | 注塑 | 5000 | ISO9001, RoHS | 8–15 | 拒绝 R1 |
-| SUP_IM_03 | 佛山亮面工艺 | 注塑 | 200 | ISO9001, RoHS | 45–70 | 挂起 R4 |
-| SUP_SMT_01 | 苏州贴片 | 贴片 | 100 | ISO9001, RoHS | 15–30 | 通过 |
-| SUP_SMT_02 | 上海快焊 | 贴片 | 100 | ISO9001 | 12–25 | 拒绝 R2 |
-| SUP_CNC_01 | 中山数控 | 机加工 | 50 | ISO9001, RoHS | 30–45 | 拒绝 R5 |
+| SUP_IM_01 | 深圳精塑 | 注塑 | 300 | ISO9001, RoHS | 档案无报价 | 通过 |
+| SUP_IM_02 | 东莞量产模塑 | 注塑 | 5000 | ISO9001, RoHS | 档案无报价 | 拒绝 R1 |
+| SUP_IM_03 | 佛山亮面工艺 | 注塑 | 200 | ISO9001, RoHS | 档案无报价 | 通过 |
+| SUP_SMT_01 | 苏州贴片 | 贴片 | 100 | ISO9001, RoHS | 档案无报价 | 通过 |
+| SUP_SMT_02 | 上海快焊 | 贴片 | 100 | ISO9001 | 档案无报价 | 拒绝 R2 |
+| SUP_CNC_01 | 中山数控 | 机加工 | 50 | ISO9001, RoHS | 档案无报价 | 拒绝 R5 |
 
 ---
 
@@ -403,7 +399,7 @@ python -m supplychain run cases/esp32_desktop_robot
 - [ ] `python -m supplychain run cases/esp32_desktop_robot` 生成四份输出（trace.json、report.html、rfq_injection/、rfq_smt/）
 - [ ] 六家剧本供应商的判定与 expected.json 100% 一致
 - [ ] 报告中不存在输入文件和词表都没有的公差数值
-- [ ] SUP_IM_02、SUP_SMT_02、SUP_CNC_01 不在任何询价收件人中；SUP_IM_03 只出现在待确认区
+- [ ] SUP_IM_02、SUP_SMT_02、SUP_CNC_01 不在任何询价收件人中；SUP_IM_01 与 SUP_IM_03 是注塑收件人
 - [ ] Bob 通过 Context Forge 的一个端点完成同一次调用，视频能看到四个工具名
 - [ ] 概述、八页文稿、3 分钟视频三处的通过/拒绝/挂起名单相同
 - [ ] 每封询价包包含 11 个文件（01_封面 ~ 11_报价回执模板）

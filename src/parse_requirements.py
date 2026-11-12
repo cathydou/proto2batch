@@ -11,7 +11,14 @@ PROSE_TO_PROCESS = {
 
 def read_requirements(path):
     result = DocumentConverter().convert(str(path))
-    return result.document.export_to_markdown()
+    markdown = result.document.export_to_markdown()
+    # This one-page file comes back as a single paragraph. Put each sentence
+    # on its own line so the batch, process, and colloquial matchers can see them.
+    text = re.sub(r"\s+(Process\s*:)", r"\n\1", markdown)
+    text = re.sub(r"\s+(To be confirmed\s*:)", r"\n\1", text)
+    text = re.sub(r"\.\s+", ".\n", text)
+    text = re.sub(r"([a-z])\s+([A-Z][a-z])", r"\1\n\2", text)
+    return text
 
 
 def sentences_from_text(text):
@@ -39,7 +46,7 @@ def parse_requirements(pdf_path):
             prose_processes = [item.strip() for item in re.split(r"[，,]", raw) if item.strip()]
         elif sentence.startswith("To be confirmed"):
             raw = re.split(r"[：:]", sentence, maxsplit=1)[1]
-            gaps = [item.strip() for item in re.split(r"[、,，]", raw) if item.strip()]
+            gaps = [item.strip().rstrip("。.") for item in re.split(r"[、,，]", raw) if item.strip()]
         elif "BOM" in sentence or "firmware.yaml" in sentence:
             notes.append(sentence)
         else:

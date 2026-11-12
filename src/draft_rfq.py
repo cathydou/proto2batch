@@ -2,13 +2,12 @@ import csv
 import hashlib
 import io
 import re
-import warnings
 from pathlib import Path
 
 from openpyxl import Workbook
-from pypdf import PdfReader
 
 from filter_suppliers import judge_matched, load_active_processes, load_policy
+from parse_requirements import read_requirements
 from normalize_process import load_glossary, normalize_phrases
 from parser import bom_batch_quantities, line_demand, read_chip, resolve_batch
 
@@ -39,7 +38,27 @@ GAP_QUESTIONS = {
     "PCB 层数": ("PCB_Assembly", "PCB layer count is not specified."),
 }
 
+# Costs named by the buyer. These are not factory quotes.
+KNOWN_COSTS = [
+    ("ESP32-S3R8", "about 9.6 CNY each", "One chip. Included in the soldered-board figure."),
+    ("Molded parts of one robot", "a few CNY", "Not a steel tool, and not one accessory at 50 CNY."),
+    ("Bus servo", "a few CNY each", "One bus servo."),
+    ("Soldered board", "about 30 CNY", "One board with its parts soldered, including the ESP32-S3R8."),
+]
+
+
+def known_cost_rows(policy):
+    ceiling = policy["finished_robot_cost_ceiling"]
+    currency = policy["currency"]
+    return KNOWN_COSTS + [(
+        "Finished robot",
+        f"not above {ceiling} {currency}",
+        "One complete robot. Not a part price and not a factory quote.",
+    )]
+
 # Frozen video cast from the PRD. Not the factory catalog in suppliers.json.
+# No factory quote is stored here. screen_on_price false means a missing quote
+# does not block a pass and is not filled in.
 SCRIPTED_SUPPLIERS = [
     {
         "supplier_id": "SUP_IM_01",
@@ -48,9 +67,7 @@ SCRIPTED_SUPPLIERS = [
         "moq": 300,
         "certifications": ["ISO9001", "RoHS"],
         "lead_time_days": 15,
-        "unit_price_min": 20,
-        "unit_price_max": 40,
-        "currency": "CNY",
+        "screen_on_price": False,
     },
     {
         "supplier_id": "SUP_IM_02",
@@ -59,9 +76,7 @@ SCRIPTED_SUPPLIERS = [
         "moq": 5000,
         "certifications": ["ISO9001", "RoHS"],
         "lead_time_days": None,
-        "unit_price_min": 8,
-        "unit_price_max": 15,
-        "currency": "CNY",
+        "screen_on_price": False,
     },
     {
         "supplier_id": "SUP_IM_03",
@@ -70,9 +85,7 @@ SCRIPTED_SUPPLIERS = [
         "moq": 200,
         "certifications": ["ISO9001", "RoHS"],
         "lead_time_days": None,
-        "unit_price_min": 45,
-        "unit_price_max": 70,
-        "currency": "CNY",
+        "screen_on_price": False,
     },
     {
         "supplier_id": "SUP_SMT_01",
@@ -81,9 +94,7 @@ SCRIPTED_SUPPLIERS = [
         "moq": 100,
         "certifications": ["ISO9001", "RoHS"],
         "lead_time_days": None,
-        "unit_price_min": 15,
-        "unit_price_max": 30,
-        "currency": "CNY",
+        "screen_on_price": False,
     },
     {
         "supplier_id": "SUP_SMT_02",
@@ -92,9 +103,7 @@ SCRIPTED_SUPPLIERS = [
         "moq": 100,
         "certifications": ["ISO9001"],
         "lead_time_days": None,
-        "unit_price_min": 12,
-        "unit_price_max": 25,
-        "currency": "CNY",
+        "screen_on_price": False,
     },
     {
         "supplier_id": "SUP_CNC_01",
@@ -103,9 +112,7 @@ SCRIPTED_SUPPLIERS = [
         "moq": 50,
         "certifications": ["ISO9001", "RoHS"],
         "lead_time_days": None,
-        "unit_price_min": 30,
-        "unit_price_max": 45,
-        "currency": "CNY",
+        "screen_on_price": False,
     },
 ]
 
@@ -121,14 +128,7 @@ def write_text(path, body):
 
 
 def read_declared_qty(pdf_path):
-    raw = Path(pdf_path).read_bytes()
-    if raw[:4] == b"%PDF":
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            reader = PdfReader(pdf_path, strict=False)
-            text = "".join(page.extract_text() or "" for page in reader.pages)
-    else:
-        text = raw.decode("utf-8")
+    text = read_requirements(pdf_path)
     match = re.search(r"First batch quantity:\s*(\d{2,6})", text)
     if match is None:
         raise ValueError(f"No first batch quantity in {pdf_path}")
@@ -168,6 +168,8 @@ def read_bom(case_dir, batch_qty):
 
 
 def price_band(supplier):
+    if supplier.get("screen_on_price") is False:
+        return "not on record"
     low = supplier.get("unit_price_min")
     high = supplier.get("unit_price_max")
     currency = supplier.get("currency") or ""
@@ -271,7 +273,7 @@ def commercial_text(policy):
         f"Incoterms: {terms['incoterms']}.",
         f"Quote validity: {terms['quote_validity_days']} days.",
         f"Lead-time tolerance: {terms['lead_time_tolerance_days']} days.",
-        f"Acceptance limit: unit-price minimum above {policy['budget_cap_per_unit']} {policy['currency']} is outside rule R3. This is not a requested unit price.",
+        f"One finished robot is not above {policy['finished_robot_cost_ceiling']} {policy['currency']}. That is the whole product, not the molded-part price and not the soldered-board price.",
         "Tooling paid by the buyer is owned by the buyer.",
         "Environmental: materials must meet RoHS 2.0 (2011/65/EU) and REACH, with a third-party report shipped with the goods.",
         "Disputes: if a supplier quality problem causes rework or return after delivery, the supplier bears the direct material loss and rework labor, and replaces good parts within 7 days.",
@@ -285,7 +287,7 @@ def supplier_block(item):
         f"ID: {supplier['supplier_id']}",
         f"Name: {supplier['name']}",
         f"Status: {item['status']} {rule}",
-        f"Unit price range: {price_band(supplier)}",
+        f"Factory quote: {price_band(supplier)}",
         f"MOQ: {supplier.get('moq')}",
         f"Lead time: {lead_text(supplier)}",
         f"Certifications: {cert_text(supplier)}",
@@ -360,27 +362,40 @@ def quality_body(process, ready):
     return "\n".join(lines) + "\n"
 
 
-def design_body():
-    return "\n".join([
-        "Design package checklist",
-        "The case directory does not contain these files. Attach them before sending.",
-        "- Gerber",
-        "- Centroid / pick-and-place",
-        "- Schematic",
-        "Enclosure CAD and GD&T are out of this package.",
-        "",
-    ])
+def design_body(process):
+    if process == "Injection_Molding":
+        lines = [
+            "Design package checklist",
+            "The enclosure 3D model is required before tool steel is cut.",
+            "Attach that file before sending. It is not in this package.",
+            "GD&T is not in this package.",
+            "Gerber, centroid, and schematic belong to the PCB assembly package.",
+        ]
+    else:
+        lines = [
+            "Design package checklist",
+            "The case directory does not contain these files. Attach them before sending.",
+            "- Gerber",
+            "- Centroid / pick-and-place",
+            "- Schematic",
+            "The enclosure 3D model belongs to the injection-molding package.",
+        ]
+    return "\n".join(lines) + "\n"
 
 
-def test_body():
-    return "\n".join([
-        "Test requirements",
-        "Select one. None is selected in this draft.",
+def test_body(process):
+    lines = ["Test requirements"]
+    if process == "Injection_Molding":
+        lines.append("These choices are for the finished product, not mold acceptance.")
+        lines.append("None selected means the buyer has not chosen.")
+    else:
+        lines.append("Select one. None is selected in this draft.")
+    lines.extend([
         "[ ] Factory performs the test",
         "[ ] Basic power-on only",
         "[ ] To be added",
-        "",
     ])
+    return "\n".join(lines) + "\n"
 
 
 def firmware_body(process, chip):
@@ -420,7 +435,7 @@ def schedule_body(policy):
     ])
 
 
-def write_quote_workbook(path, rows, passed, held, rejected, digests):
+def write_quote_workbook(path, rows, passed, held, rejected, digests, policy):
     book = Workbook()
     quote = book.active
     quote.title = "Quote"
@@ -451,38 +466,22 @@ def write_quote_workbook(path, rows, passed, held, rejected, digests):
             None,
         ])
     reference = book.create_sheet("Reference")
-    reference.append([
-        "supplier_id",
-        "name",
-        "unit_price_min",
-        "unit_price_max",
-        "currency",
-        "moq",
-        "lead_time_days",
-        "certifications",
-    ])
+    reference.append(["item", "price", "scope"])
+    for item, price, scope in known_cost_rows(policy):
+        reference.append([item, price, scope])
+    reference.append([])
+    reference.append(["supplier_id", "name", "factory_quote"])
     for item in passed:
         supplier = item["supplier"]
-        reference.append([
-            supplier["supplier_id"],
-            supplier["name"],
-            supplier.get("unit_price_min"),
-            supplier.get("unit_price_max"),
-            supplier.get("currency"),
-            supplier.get("moq"),
-            supplier.get("lead_time_days"),
-            cert_text(supplier),
-        ])
+        reference.append([supplier["supplier_id"], supplier["name"], price_band(supplier)])
     hold = book.create_sheet("Hold")
-    hold.append(["supplier_id", "name", "rule", "unit_price_min", "unit_price_max", "moq", "certifications"])
+    hold.append(["supplier_id", "name", "rule", "moq", "certifications"])
     for item in held:
         supplier = item["supplier"]
         hold.append([
             supplier["supplier_id"],
             supplier["name"],
             item["rule"],
-            supplier.get("unit_price_min"),
-            supplier.get("unit_price_max"),
             supplier.get("moq"),
             cert_text(supplier),
         ])
@@ -537,9 +536,9 @@ def draft_rfq(case_dir, suppliers, out_dir):
         process_rows = [row for row in expanded if row["process_category"] == process]
         bodies = {
             FILENAMES[0]: cover_body(process, batch_qty, passed, held, rejected, questions),
-            FILENAMES[2]: design_body(),
+            FILENAMES[2]: design_body(process),
             FILENAMES[3]: quality_body(process, ready),
-            FILENAMES[4]: test_body(),
+            FILENAMES[4]: test_body(process),
             FILENAMES[5]: firmware_body(process, chip),
             FILENAMES[6]: packaging_body(),
             FILENAMES[7]: "Supply chain terms\n" + commercial_text(policy) + "\n",
@@ -564,6 +563,7 @@ def draft_rfq(case_dir, suppliers, out_dir):
             held,
             rejected,
             digests,
+            policy,
         )
         written[folder_name] = {
             "process": process,
