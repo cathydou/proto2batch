@@ -5,7 +5,9 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 from draft_rfq import (
+    CLARIFICATION,
     FILENAMES,
+    INQUIRY_LETTER,
     PACKAGES,
     SCRIPTED_SUPPLIERS,
     colloquial_sentences,
@@ -126,7 +128,7 @@ def rule_detail(item, policy, batch_qty, active):
     status = item["status"]
     rule = item["rule"]
     if status == "pass":
-        return "Can receive the package for this process. No quote is stored on the factory record."
+        return "Passes the order-size and certification rules. No quote is stored on the factory record."
     if rule == "R5":
         asked = [role_name(name) for name in active]
         if len(asked) > 1:
@@ -353,27 +355,30 @@ def render_report(case_dir, suppliers, out_dir):
         "<title>SupplyChain-Agent</title>",
         "<style>",
         "html { color-scheme: light; }",
-        "body { margin: 0 auto; max-width: 880px; padding: 32px 24px 64px; background: #fff; font: 18px/1.5 Georgia, serif; color: #1a1a1a; }",
+        "body { margin: 0 auto; max-width: 1200px; padding: 32px 24px 64px; background: #fff; font: 18px/1.5 Georgia, serif; color: #1a1a1a; }",
         "h1 { font-size: 34px; line-height: 1.2; margin-bottom: 8px; }",
         "h2 { font-size: 24px; margin-top: 36px; }",
+        ".columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }",
+        ".stack h2 { margin-top: 0; }",
+        ".stack pre + h2 { margin-top: 28px; }",
+        "pre { white-space: pre-wrap; margin: 0; font: 14px/1.45 ui-monospace, monospace; background: #f7f7f7; padding: 12px; border: 1px solid #ccc; }",
         "table { border-collapse: collapse; width: 100%; margin: 12px 0 20px; font: 15px/1.4 ui-sans-serif, sans-serif; }",
         "th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: break-word; }",
         "th { background: #f3f3f3; }",
+        "@media (max-width: 800px) { .columns { grid-template-columns: 1fr; } }",
         "</style>",
         "</head>",
         "<body>",
         "<h1>SupplyChain-Agent</h1>",
         "<h2>Problem</h2>",
-        "<p>A team can have a working prototype and a locked electronic BOM and still have no factory inquiry for the first batch. "
-        f"This case is that step: {esc(batch['declared_qty'])} finished robots, a {esc(total_lines)}-line BOM, and factories for {esc(asked_phrase)}.</p>",
-        "<p>Three things usually go wrong before a quote comes back.</p>",
+        "<p>A team can have a working prototype and a working electronic BOM and still have no written inquiry for the first batch. "
+        f"This version stops when that inquiry is written. This case is {esc(batch['declared_qty'])} finished robots, a {esc(total_lines)}-line BOM, and factories for {esc(asked_phrase)}.</p>",
         "<p>The requirements are ordinary sentences. \"The surface should be smooth\" does not select SPI-B1 or SPI-C1. "
-        "\"The ears should be a little soft\" does not name a hardness. A mold shop that receives either sentence rewritten as a grade cuts steel to a choice the team never made. "
-        "Material grade, wall thickness, and draft angle are unconfirmed on this case for the same reason.</p>",
-        "<p>The inquiry also goes to factories that cannot take the batch. A mold shop with a minimum of 5,000 cannot take "
-        f"{esc(batch['declared_qty'])}. A record that does not declare RoHS is not a recipient. A CNC shop is not part of a buy that asks for {esc(asked_phrase)}.</p>",
-        "<p>The purchase quantity is not the batch size. Each line has its own quantity and its own scrap allowance. "
-        "An SMT pack that forgets that allowance is short before the line starts.</p>",
+        "\"The ears should be a little soft\" does not name a hardness. Rewriting either sentence as a selected grade would put a choice in the pack that the team did not make. "
+        "Material grade, wall thickness, and draft angle are unconfirmed on this case for the same reason. This version does not calculate them from a drawing.</p>",
+        "<p>A pack can be addressed to a factory that cannot take the batch. A mold shop with a minimum of 5,000 cannot take "
+        f"{esc(batch['declared_qty'])}. A record that does not declare RoHS is not a recipient. A CNC shop is not part of a buy that asks for {esc(asked_phrase)}. "
+        "The purchase quantity is not the batch size. Each line has its own quantity and its own scrap allowance.</p>",
         "<h2>How it runs</h2>",
         "<p>IBM Bob runs this job. It does not draft the inquiry and it does not pick a grade. "
         "Context Forge is the one MCP endpoint Bob connects to. Bob calls four tools there, in order. Each tool reads files and returns a result.</p>",
@@ -389,14 +394,16 @@ def render_report(case_dir, suppliers, out_dir):
         f"Its minimum order must not be above {esc(moq_ceiling)} finished robots. A factory that fails is not a recipient. "
         f"Price is not a reason to refuse a factory. {esc(ceiling)} is the ceiling for one finished robot.</p>",
         "<p><strong>draft_rfq</strong> writes two packs when the batch check passes, 11 files each. "
-        f"The injection pack has the {esc(injection_lines)} molded lines and is addressed to the mold shops that passed. "
-        f"The SMT pack has the {esc(smt_lines)} assembly lines and is addressed to the assembly shops that passed. "
+        f"The SMT pack has the {esc(smt_lines)} assembly lines. When the bare-board line states the layer count, it also writes an inquiry letter to the assembly shop that passed. "
+        f"The injection pack has the {esc(injection_lines)} molded lines and a clarification list for the engineer. It does not write an inquiry to a mold shop. "
         + (
             f"The {esc(left_out_phrase)} are not in either pack, because this buy does not ask for those processes. "
             if left_out_phrase else ""
         )
         + "Unit price, NRE, lead time, and minimum order are blank for the factory. "
-        "Material grade, wall thickness, draft angle, and surface grade stay blank for a person.</p>",
+        "Material grade, wall thickness, draft angle, and surface grade stay blank for a person. "
+        "When the PCB line states the layer count, the SMT cover copies that bare-board specification and does not open with [DRAFT]. "
+        "The factory is asked for the bare-board price and the assembly fee. Component unit prices stay blank, and the assembly fee does not include the parts.</p>",
         "<p>When the batch check passes, the same case files produce the same packs. The glossary, the rules, and the quantities come from those files and from the tools, not from a paragraph Bob composed.</p>",
     ]
     if parsed["status"] != "pass":
@@ -409,23 +416,29 @@ def render_report(case_dir, suppliers, out_dir):
         return "\n".join(parts) + "\n"
 
     judged, _by_id = judge_case(suppliers, policy, parsed["batch_qty"], active)
-    packs = [package_block(process, folder, judged, out_dir) for process, folder in PACKAGES.items()]
+    for process, folder in PACKAGES.items():
+        package_block(process, folder, judged, out_dir)
+    letter = read_body(out_dir / "rfq_smt" / INQUIRY_LETTER)
+    clarification = read_body(out_dir / "rfq_injection" / CLARIFICATION)
     parts.extend([
         "<h2>This case</h2>",
         f"<p>The requirements page and the BOM notes both say {esc(batch['declared_qty'])} finished robots, so that quantity is used. "
         "The six factories below are the demonstration set, not the whole catalog. None of them has a quote on record.</p>",
+        '<div class="columns">',
+        "<section>",
+        "<h2>Factory screen</h2>",
         rows_html(
             ["Factory", "Work", "Minimum order", "Result", "Reason"],
             decision_rows(judged, policy, parsed["batch_qty"], active),
         ),
-        "<ul>",
-        *[
-            "<li>"
-            + esc(pack_line(pack, judged))
-            + "</li>"
-            for pack in packs
-        ],
-        "</ul>",
+        "</section>",
+        '<section class="stack">',
+        "<h2>SMT inquiry letter</h2>",
+        f"<pre>{esc(letter)}</pre>",
+        "<h2>Injection clarification</h2>",
+        f"<pre>{esc(clarification)}</pre>",
+        "</section>",
+        "</div>",
         *([
             "<p>" + esc(outside_line(judged, asked_phrase)) + "</p>",
         ] if outside_line(judged, asked_phrase) else []),
@@ -437,13 +450,15 @@ def render_report(case_dir, suppliers, out_dir):
                 for item, price, scope in known_cost_rows(policy)
             ],
         ),
-        "<h2>What comes next</h2>",
-        "<p>This submission shows the loop above: a colloquial sentence enters the glossary, the rules accept or refuse a factory, and two inquiry packs are ready for the factory to price. "
-        "Two connections are part of the design and are not in the packs generated here.</p>",
-        "<ul>",
-        "<li>A team uploads its own supplier list, as CSV or JSON. The same process and qualification rules match and screen that list.</li>",
-        "<li>One or two live quote interfaces for small batches are connected, for example JLC's online pricing. After the rules split the request, a quote comes back. A person confirms it before any order is placed.</li>",
-        "</ul>",
+        "<h2>What this version does not do</h2>",
+        "<p>The packs are written. They are not sent. There is no connection to a live supplier and no automatic email. "
+        "A returned quote is not compared. Lead time is not negotiated. Mold cost is not split. "
+        f"Price is not a reason to refuse a factory, and {esc(ceiling)} is not used as a screen. "
+        "The certification check reads the text on the factory record. On the sample records that text is the supplier's own statement, and this version does not verify a certificate. "
+        "Delay, quality drift, and shortage chasing after production are outside this run. "
+        "A pack whose cover begins with [DRAFT] contains open design parameters; a person confirms those values before the pack is sent. "
+        "Component-level MOQ is not checked. The BOM has no MOQ field per line; a person verifies that each part is available at the required quantity before committing to an order. "
+        "A person still confirms the empty grades before a tool is cut, and confirms a returned quote before any order.</p>",
         "</body></html>",
     ])
     return "\n".join(parts) + "\n"

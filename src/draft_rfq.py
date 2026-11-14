@@ -16,18 +16,21 @@ PACKAGES = {
     "PCB_Assembly": "rfq_smt",
 }
 
+INQUIRY_LETTER = "inquiry_letter.txt"
+CLARIFICATION = "parameter_completion.txt"
+
 FILENAMES = [
-    "01_封面.txt",
-    "02_扩量BOM.csv",
-    "03_制造文件清单.txt",
-    "04_质量标准.txt",
-    "05_测试要求.txt",
-    "06_固件烧录要求.txt",
-    "07_包装与标签.txt",
-    "08_供应链条款.txt",
-    "09_商务条款.txt",
-    "10_排期要求.txt",
-    "11_报价回执模板.xlsx",
+    "01_cover.txt",
+    "02_expanded_bom.csv",
+    "03_manufacturing_files.txt",
+    "04_quality_standard.txt",
+    "05_test_requirements.txt",
+    "06_firmware_flash.txt",
+    "07_packaging_and_labels.txt",
+    "08_supply_chain_terms.txt",
+    "09_commercial_terms.txt",
+    "10_schedule.txt",
+    "11_quote_response.xlsx",
 ]
 
 GAP_QUESTIONS = {
@@ -226,29 +229,54 @@ def split_for_process(judged, process):
     return passed, held, rejected
 
 
-def questions_for(process, phrase_result):
+def states_layer_count(specification):
+    text = "".join(str(specification).casefold().split())
+    return "四层" in str(specification) or "4层" in text or "4-layer" in text
+
+
+def bare_board_row(rows):
+    for row in rows:
+        if row.get("process_category") != "PCB_Assembly":
+            continue
+        if row.get("mpn") != "PCB Mainboard" and row.get("component_name") != "PCB 主板":
+            continue
+        if states_layer_count(row.get("specification") or ""):
+            return row
+    return None
+
+
+def board_text(row):
+    return f"{row['component_name']}: {row['specification']}"
+
+
+def quote_ask(row, bare_line_no):
+    if bare_line_no is not None and int(row["line_no"]) == bare_line_no:
+        return "bare board unit price"
+    if row.get("mpn") == "SMT Assembly Fee":
+        return "assembly fee, parts not included"
+    return "leave blank"
+
+
+def questions_for(process, phrase_result, bare_board=None):
     lines = []
-    for _label, (owner, question) in GAP_QUESTIONS.items():
-        if owner == process:
-            lines.append(question + " Value: empty.")
+    for label, (owner, question) in GAP_QUESTIONS.items():
+        if owner != process:
+            continue
+        if label == "PCB 层数" and bare_board is not None:
+            continue
+        lines.append("[DESIGN-GAP] " + question + " Value: empty.")
     for item in phrase_result["matches"]:
         if item["status"] != "needs_human":
             continue
         if process != "Injection_Molding":
             continue
         lines.append(
-            f"{item['glossary_id']}: {item['requirement']} Value: empty."
+            f"[DESIGN-GAP] {item['glossary_id']}: {item['requirement']} Value: empty."
         )
     for item in phrase_result["gaps"]:
         if process != "Injection_Molding":
             continue
-        lines.append(f"{item['source_phrase']} Value: empty.")
-    if process == "PCB_Assembly" and not any(
-        item["status"] == "ready" for item in phrase_result["matches"]
-    ):
-        lines.append(
-            "No sentence in the requirements maps to a PCB assembly glossary entry. Value: empty."
-        )
+        lines.append(f"[PHRASE-GAP] {item['source_phrase']} Value: empty.")
     return lines
 
 
@@ -280,6 +308,61 @@ def commercial_text(policy):
     ])
 
 
+def clarification_body(batch_qty, questions, passed, rejected):
+    lines = [
+        "Engineering clarification",
+        "This note is for the engineer. It is not an inquiry to a mold shop.",
+        f"Project: AICat desktop robot, first batch of {batch_qty} finished units.",
+        "",
+        "These items are missing. An injection inquiry is not written until they are filled.",
+    ]
+    lines.extend(questions or ["None."])
+    lines.extend([
+        "Enclosure 3D model (STEP) is not in the package.",
+        "GD&T drawing is not in the package.",
+        "",
+        "After those items are filled, the injection inquiry goes to:",
+    ])
+    if passed:
+        for item in passed:
+            supplier = item["supplier"]
+            lines.append(f"{supplier['supplier_id']} {supplier['name']}")
+    else:
+        lines.append("None.")
+    lines.extend(["", "These mold shops stay out after the items are filled:"])
+    stayed = [item for item in rejected if item["rule"] == "R1"]
+    if stayed:
+        for item in stayed:
+            supplier = item["supplier"]
+            lines.append(
+                f"{supplier['supplier_id']} {supplier['name']} stays rejected. "
+                f"Minimum order is {supplier.get('moq')}, above this batch."
+            )
+    else:
+        lines.append("None.")
+    return "\n".join(lines) + "\n"
+
+
+def inquiry_letter(batch_qty, recipient, bare_board):
+    supplier = recipient["supplier"]
+    return "\n".join([
+        f"To: {supplier['supplier_id']} {supplier['name']}",
+        "",
+        "Inquiry",
+        "Project: AICat desktop robot, first batch",
+        f"Quantity: {batch_qty} finished units",
+        "",
+        "Please quote the bare-board unit price.",
+        board_text(bare_board),
+        "",
+        "Please quote the SMT assembly fee for this batch.",
+        "The assembly fee does not include the cost of the parts.",
+        "Leave component unit prices blank.",
+        "Enter both prices in 11_quote_response.xlsx.",
+        "",
+    ]) + "\n"
+
+
 def supplier_block(item):
     supplier = item["supplier"]
     rule = item["rule"] or "-"
@@ -294,15 +377,28 @@ def supplier_block(item):
     ])
 
 
-def cover_body(process, batch_qty, passed, held, rejected, questions):
-    lines = [
+def cover_body(process, batch_qty, passed, held, rejected, questions, has_design_gaps=False, confirmed_board=None):
+    lines = []
+    if has_design_gaps:
+        lines.append("[DRAFT: design parameters unconfirmed — confirm before sending]")
+        lines.append("")
+    lines.extend([
         "RFQ summary",
         "Project: AICat desktop robot, first batch",
         f"Process: {process}",
         f"Quantity: {batch_qty} finished units",
+    ])
+    if confirmed_board:
+        lines.extend([
+            "",
+            "Bare board",
+            confirmed_board,
+            "Ask for the bare-board unit price and the SMT assembly fee. Component unit prices stay blank.",
+        ])
+    lines.extend([
         "",
         "Recipients",
-    ]
+    ])
     if passed:
         lines.extend(supplier_block(item) for item in passed)
     else:
@@ -362,22 +458,28 @@ def quality_body(process, ready):
     return "\n".join(lines) + "\n"
 
 
-def design_body(process):
+def design_body(process, bare_board=None):
     if process == "Injection_Molding":
         lines = [
             "Design package checklist",
             "The enclosure 3D model is required before tool steel is cut.",
             "Attach that file before sending. It is not in this package.",
             "GD&T is not in this package.",
-            "Gerber, centroid, and schematic belong to the PCB assembly package.",
+            "The bare-board specification belongs to the PCB assembly package.",
+        ]
+    elif bare_board is not None:
+        lines = [
+            "Bare board",
+            board_text(bare_board),
+            "Quote the bare-board unit price on this line.",
+            "Quote the SMT assembly fee on the assembly-fee line. That fee does not include the parts.",
+            "Component unit prices stay blank.",
+            "The enclosure 3D model belongs to the injection-molding package.",
         ]
     else:
         lines = [
             "Design package checklist",
-            "The case directory does not contain these files. Attach them before sending.",
-            "- Gerber",
-            "- Centroid / pick-and-place",
-            "- Schematic",
+            "PCB layer count is not specified.",
             "The enclosure 3D model belongs to the injection-molding package.",
         ]
     return "\n".join(lines) + "\n"
@@ -435,7 +537,7 @@ def schedule_body(policy):
     ])
 
 
-def write_quote_workbook(path, rows, passed, held, rejected, digests, policy):
+def write_quote_workbook(path, rows, passed, held, rejected, digests, policy, bare_line_no=None):
     book = Workbook()
     quote = book.active
     quote.title = "Quote"
@@ -444,6 +546,7 @@ def write_quote_workbook(path, rows, passed, held, rejected, digests, policy):
         "mpn",
         "component_name",
         "demand_qty",
+        "ask",
         "unit_price",
         "currency",
         "nre",
@@ -458,6 +561,7 @@ def write_quote_workbook(path, rows, passed, held, rejected, digests, policy):
             row["mpn"],
             row["component_name"],
             row["demand_qty"],
+            quote_ask(row, bare_line_no),
             None,
             None,
             None,
@@ -529,14 +633,19 @@ def draft_rfq(case_dir, suppliers, out_dir):
         if process not in active:
             raise ValueError(f"{process} is not in the requirements process line")
         passed, held, rejected = split_for_process(judged, process)
-        questions = questions_for(process, phrase_result)
+        bare = bare_board_row(expanded) if process == "PCB_Assembly" else None
+        questions = questions_for(process, phrase_result, bare)
+        has_design_gaps = any(q.startswith("[DESIGN-GAP]") for q in questions)
         ready = ready_entries(process, phrase_result, glossary)
         package_dir = out_dir / folder_name
         package_dir.mkdir(parents=True, exist_ok=True)
         process_rows = [row for row in expanded if row["process_category"] == process]
+        confirmed = board_text(bare) if bare is not None and not has_design_gaps else None
         bodies = {
-            FILENAMES[0]: cover_body(process, batch_qty, passed, held, rejected, questions),
-            FILENAMES[2]: design_body(process),
+            FILENAMES[0]: cover_body(
+                process, batch_qty, passed, held, rejected, questions, has_design_gaps, confirmed
+            ),
+            FILENAMES[2]: design_body(process, bare),
             FILENAMES[3]: quality_body(process, ready),
             FILENAMES[4]: test_body(process),
             FILENAMES[5]: firmware_body(process, chip),
@@ -564,7 +673,19 @@ def draft_rfq(case_dir, suppliers, out_dir):
             rejected,
             digests,
             policy,
+            None if bare is None else int(bare["line_no"]),
         )
+        if process == "PCB_Assembly" and bare is not None and not has_design_gaps:
+            for recipient in passed:
+                write_text(
+                    package_dir / INQUIRY_LETTER,
+                    inquiry_letter(batch_qty, recipient, bare),
+                )
+        if process == "Injection_Molding":
+            write_text(
+                package_dir / CLARIFICATION,
+                clarification_body(batch_qty, questions, passed, rejected),
+            )
         written[folder_name] = {
             "process": process,
             "recipients": [item["supplier_id"] for item in passed],
@@ -572,6 +693,7 @@ def draft_rfq(case_dir, suppliers, out_dir):
             "rejected": [item["supplier_id"] for item in rejected],
             "files": FILENAMES,
             "line_count": len(process_rows),
+            "has_design_gaps": has_design_gaps,
         }
     return written
 

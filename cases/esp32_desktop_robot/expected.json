@@ -94,15 +94,14 @@
 
   "mappings": [
     {"source_phrase": "不要有毛刺", "glossary_id": "DEBURR-01", "status": "ready"},
-    {"source_phrase": "表面要光滑", "glossary_id": "SPI-FINISH", "status": "ready"}
+    {"source_phrase": "表面要光滑", "glossary_id": "SPI-FINISH", "status": "needs_human"}
   ],
 
   "gaps": [
     "材料",
     "壁厚",
     "拔模角",
-    "公差等级",
-    "PCB 层数"
+    "公差等级"
   ],
 
   "suppliers": [

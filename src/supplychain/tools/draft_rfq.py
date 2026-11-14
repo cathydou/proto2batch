@@ -50,16 +50,22 @@ def draft_rfq_tool(case_dir: str, out_dir: str) -> str:
         written = draft_rfq(path, SCRIPTED_SUPPLIERS, Path(out_dir))
 
         recipients_by_package = {}
+        any_open_gaps = False
         for folder_name, item in written.items():
+            pkg_gaps = item.get("has_design_gaps", False)
+            if pkg_gaps:
+                any_open_gaps = True
             recipients_by_package[folder_name] = {
                 "process": item["process"],
                 "recipients": item["recipients"],
                 "hold": item["hold"],
                 "rejected": item["rejected"],
+                "has_design_gaps": pkg_gaps,
             }
 
         return json.dumps({
             "status": "pass",
+            "has_open_gaps": any_open_gaps,
             "out_dir": str(Path(out_dir).resolve()),
             "packages": recipients_by_package,
         }, ensure_ascii=False, indent=2)

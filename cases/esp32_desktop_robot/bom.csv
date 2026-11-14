@@ -44,8 +44,8 @@ line_no,component_name,process_category,specification,mpn,manufacturer,quantity_
 43,总线舵机 x4,Assembly,TTL 总线 360° 磁编码 4.5kg·cm 含安装支架,STS3032,Feetech,4,个,Yes,2,执行器,腿部驱动（4条腿）；不含尾巴
 44,微型 PWM 舵机 x4,Assembly,2g/3.7g 塑料齿 180° 含摇臂和螺丝,Mini Servo 2g,待定,4,个,Yes,2,执行器,嘴巴×1 + 尾巴×1 + 耳朵×2；Agent 选型匹配扭矩需求
 45,3.7V 1000mAh 锂聚合物电池,Assembly,带保护板 3.7V 1000mAh PH2.0 插头,3.7V 1000mAh LiPo,待定,1,个,Yes,1,电池,尺寸需配合电池仓；Agent 按电池仓空间选型
-46,PCB 主板,PCB_Assembly,FR4 四层板 90x70mm 含 Gerber 文件,PCB Mainboard,Custom,1,片,Yes,1,PCBA,需提供 Gerber/Centroid 制造文件；Agent 发包 PCB 厂
-47,SMT 贴片加工费,PCB_Assembly,按焊点数量计价 含回流焊及 AOI,SMT Assembly Fee,Custom,1,批,Yes,0,PCBA,IPC-A-610 Class 2 标准；Agent 发包贴片厂
+46,PCB 主板,PCB_Assembly,FR-4 Tg140C 4-layer 1.6mm 90x70mm ENIG 1oz outer and 1oz inner matte black solder mask white silkscreen 0.15mm trace and space,PCB Mainboard,Custom,1,片,Yes,1,PCBA,制板参数已冻结。此行只报裸板单价。贴片加工费见第47行，不含器件货款。
+47,SMT 贴片加工费,PCB_Assembly,按焊点数量计价 含回流焊及 AOI,SMT Assembly Fee,Custom,1,批,Yes,0,PCBA,IPC-A-610 Class 2。此行只报加工费，不含器件货款。
 48,产品彩盒,Packaging,瓦楞纸彩盒 覆亚膜 带产品图 200g 铜版纸内页,Gift Box A4,Custom,1,个,Yes,0,包装物料,500 台批量印刷
 49,吸塑内托,Packaging,PVC 吸塑托 带隔腔 防静电,Blister Tray A4,Custom,1,个,Yes,0,包装物料,固定机身及配件位置
 50,产品说明书,Packaging,105x148mm 双胶版纸 四色印刷 折页,User Manual A4,Custom,1,份,Yes,0,包装物料,含快速入门指南
