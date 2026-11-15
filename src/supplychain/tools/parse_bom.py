@@ -24,6 +24,7 @@ import re
 from pathlib import Path
 
 from parse_requirements import read_requirements
+from parser import load_batch_choice, resolve_batch
 
 
 # ---------------------------------------------------------------------------
@@ -136,6 +137,7 @@ def parse_bom(case_dir: str) -> dict:
     # "calculated_qty" is the BOM's own batch signal (from notes).
     # If absent, we treat the BOM as not declaring a batch independently.
     calculated_qty = bom_hint  # may be None
+    decision = {}
 
     if calculated_qty is None:
         # BOM has no batch declaration — trust requirements.pdf unconditionally
@@ -147,13 +149,15 @@ def parse_bom(case_dir: str) -> dict:
         mismatch_reason = None
         authoritative_qty = declared_qty
     else:
-        status = "needs_human"
-        mismatch_reason = (
-            f"requirements.pdf declares {declared_qty} units "
-            f"but BOM notes reference {calculated_qty} units — "
-            f"resolve before proceeding with procurement calculations"
+        decision = resolve_batch(
+            declared_qty,
+            [calculated_qty],
+            load_batch_choice(path),
+            path,
         )
-        authoritative_qty = None  # do NOT use downstream
+        status = decision["status"]
+        mismatch_reason = decision.get("source_mismatch_reason")
+        authoritative_qty = decision.get("batch_qty")
 
     result = {
         "status": status,
@@ -163,7 +167,13 @@ def parse_bom(case_dir: str) -> dict:
         "processes": processes,
         "total_line_items": total_lines,
     }
+    if status == "needs_human":
+        result["choices"] = decision["choices"]
+        result["ask"] = decision["ask"]
     if status == "pass":
         result["batch_qty"] = authoritative_qty
+        if decision.get("answer") is not None:
+            result["ask"] = decision["ask"]
+            result["answer"] = decision["answer"]
 
     return result

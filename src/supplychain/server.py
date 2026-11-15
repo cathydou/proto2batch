@@ -35,8 +35,9 @@ server = MCPServer(
         "Cross-checks the batch quantity declared in requirements.pdf against "
         "the quantity referenced in bom.csv notes. "
         "Returns status='pass' when both agree (or BOM has no batch hint), "
-        "or status='needs_human' when they conflict — in which case no "
-        "procurement calculations should proceed."
+        "or status='needs_human' when they conflict. "
+        "The result asks the engineer to choose one of the two quantities "
+        "and write it to batch_choice.yaml. After that file is saved, call this tool again."
     ),
 )
 def tool_parse_bom(case_dir: str) -> str:

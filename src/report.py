@@ -396,12 +396,12 @@ def render_report(case_dir, suppliers, out_dir):
         "<h1>SupplyChain-Agent</h1>",
         "<h2>Problem</h2>",
         "<p>A team can have a working prototype and a working electronic BOM and still have no written inquiry for the first batch. "
-        f"This version stops when that inquiry is written. This case is {esc(batch['declared_qty'])} finished robots, a {esc(total_lines)}-line BOM, and factories for {esc(asked_phrase)}.</p>",
+        f"This version stops when that inquiry is written. This case is {esc(batch.get('batch_qty', batch['declared_qty']))} finished robots, a {esc(total_lines)}-line BOM, and factories for {esc(asked_phrase)}.</p>",
         "<p>The requirements are ordinary sentences. \"The surface should be smooth\" does not select SPI-B1 or SPI-C1. "
         "\"The ears should be a little soft\" does not name a hardness. Rewriting either sentence as a selected grade would put a choice in the pack that the team did not make. "
         + design_sentence + "</p>",
         "<p>A pack can be addressed to a factory that cannot take the batch. A mold shop with a minimum of 5,000 cannot take "
-        f"{esc(batch['declared_qty'])}. A record that does not declare RoHS is not a recipient. A CNC shop is not part of a buy that asks for {esc(asked_phrase)}. "
+        f"{esc(batch.get('batch_qty', batch['declared_qty']))}. A record that does not declare RoHS is not a recipient. A CNC shop is not part of a buy that asks for {esc(asked_phrase)}. "
         "The purchase quantity is not the batch size. Each line has its own quantity and its own scrap allowance.</p>",
         "<h2>How it runs</h2>",
         "<p>IBM Bob runs this job. It does not draft the inquiry and it does not pick a grade. "
@@ -452,8 +452,20 @@ def render_report(case_dir, suppliers, out_dir):
         injection_body = read_body(out_dir / "rfq_injection" / CLARIFICATION)
     parts.extend([
         "<h2>This case</h2>",
-        f"<p>The requirements page and the BOM notes both say {esc(batch['declared_qty'])} finished robots, so that quantity is used. "
-        "The six factories below are the demonstration set, not the whole catalog. None of them has a quote on record.</p>",
+        *(
+            [
+                "<h2>Quantity decision</h2>",
+                "<pre>"
+                + esc(f"Question: {batch['ask']}\nAnswer: {batch['answer']}")
+                + "</pre>",
+                f"<p>Purchase quantities use {esc(batch['answer'])} finished units.</p>",
+            ]
+            if batch.get("answer") is not None
+            else [
+                f"<p>The requirements page and the BOM notes both say {esc(batch['declared_qty'])} finished robots, so that quantity is used.</p>",
+            ]
+        ),
+        "<p>The six factories below are the demonstration set, not the whole catalog. None of them has a quote on record.</p>",
         '<div class="columns">',
         "<section>",
         "<h2>Factory screen</h2>",

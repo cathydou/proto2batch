@@ -2,7 +2,11 @@ import csv
 import re
 from pathlib import Path
 
+import yaml
+
 from parse_requirements import parse_requirements
+
+BATCH_CHOICE_FILE = "batch_choice.yaml"
 
 
 def line_demand(qty_per_unit, loss_buffer_pct, batch_qty):
@@ -18,7 +22,23 @@ def bom_batch_quantities(rows):
     return sorted(set(found))
 
 
-def resolve_batch(declared_qty, bom_batches):
+def load_batch_choice(case_dir):
+    path = Path(case_dir) / BATCH_CHOICE_FILE
+    if not path.is_file():
+        return None
+    loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(loaded, dict):
+        raise ValueError(f"{BATCH_CHOICE_FILE} must be a mapping")
+    raw = loaded.get("batch_qty")
+    if raw is None or str(raw).strip() == "":
+        return None
+    text = str(raw).strip()
+    if not text.isdigit():
+        return text
+    return int(text)
+
+
+def resolve_batch(declared_qty, bom_batches, chosen_qty=None, case_dir=None):
     if len(bom_batches) != 1:
         listed = ", ".join(str(item) for item in bom_batches) or "none"
         return {
@@ -28,21 +48,49 @@ def resolve_batch(declared_qty, bom_batches):
             "source_mismatch_reason": f"bom.csv does not state one batch quantity: {listed}",
         }
     calculated_qty = bom_batches[0]
-    if calculated_qty != declared_qty:
+    if calculated_qty == declared_qty:
         return {
-            "status": "needs_human",
+            "status": "pass",
             "declared_qty": declared_qty,
             "calculated_qty": calculated_qty,
-            "source_mismatch_reason": (
-                f"requirements.pdf declared batch_qty is {declared_qty}, "
-                f"but bom.csv states {calculated_qty}"
-            ),
+            "batch_qty": declared_qty,
         }
+    choices = [declared_qty, calculated_qty]
+    target = Path(case_dir) / BATCH_CHOICE_FILE if case_dir is not None else BATCH_CHOICE_FILE
+    if chosen_qty in choices:
+        ask = (
+            f"The requirements page says {declared_qty} finished units. "
+            f"The BOM notes say {calculated_qty}. "
+            f"Choose one of these two counts: {declared_qty} or {calculated_qty}."
+        )
+        return {
+            "status": "pass",
+            "declared_qty": declared_qty,
+            "calculated_qty": calculated_qty,
+            "batch_qty": chosen_qty,
+            "choices": choices,
+            "ask": ask,
+            "answer": chosen_qty,
+        }
+    if chosen_qty is None:
+        ask = (
+            f"The requirements page says {declared_qty} finished units. "
+            f"The BOM notes say {calculated_qty}. "
+            f"Choose one of these two counts: {declared_qty} or {calculated_qty}. "
+            f"Write that number as batch_qty in {target}."
+        )
+    else:
+        ask = (
+            f"{chosen_qty} in {target} is neither {declared_qty} nor {calculated_qty}. "
+            f"Use one of those two counts."
+        )
     return {
-        "status": "pass",
+        "status": "needs_human",
         "declared_qty": declared_qty,
         "calculated_qty": calculated_qty,
-        "batch_qty": declared_qty,
+        "choices": choices,
+        "ask": ask,
+        "source_mismatch_reason": ask,
     }
 
 
@@ -64,7 +112,12 @@ def parse_bom(case_dir):
     with bom_path.open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
 
-    batch_check = resolve_batch(requirements["batch_qty"], bom_batch_quantities(rows))
+    batch_check = resolve_batch(
+        requirements["batch_qty"],
+        bom_batch_quantities(rows),
+        load_batch_choice(case_dir),
+        case_dir,
+    )
     batch_qty = batch_check.get("batch_qty")
 
     components = []

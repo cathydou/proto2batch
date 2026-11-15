@@ -11,7 +11,7 @@ from openpyxl import Workbook
 from filter_suppliers import judge_matched, load_active_processes, load_policy
 from parse_requirements import read_requirements
 from normalize_process import load_glossary, normalize_phrases
-from parser import bom_batch_quantities, line_demand, read_chip, resolve_batch
+from parser import bom_batch_quantities, line_demand, load_batch_choice, read_chip, resolve_batch
 
 PACKAGES = {
     "Injection_Molding": "rfq_injection",
@@ -685,7 +685,12 @@ def draft_rfq(case_dir, suppliers, out_dir):
     declared, requirements_text = read_declared_qty(case_dir / "requirements.pdf")
     with (case_dir / "bom.csv").open(newline="", encoding="utf-8") as handle:
         raw_rows = list(csv.DictReader(handle))
-    batch_check = resolve_batch(declared, bom_batch_quantities(raw_rows))
+    batch_check = resolve_batch(
+        declared,
+        bom_batch_quantities(raw_rows),
+        load_batch_choice(case_dir),
+        case_dir,
+    )
     if batch_check["status"] != "pass":
         raise ValueError(batch_check["source_mismatch_reason"])
     batch_qty = batch_check["batch_qty"]

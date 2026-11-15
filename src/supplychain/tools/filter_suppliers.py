@@ -51,7 +51,10 @@ def filter_suppliers_tool(case_dir: str) -> str:
         if bom_result["status"] != "pass":
             return json.dumps({
                 "status": "needs_human",
-                "message": bom_result.get("source_mismatch_reason", "Batch check failed"),
+                "message": bom_result.get("ask") or bom_result.get("source_mismatch_reason", "Batch check failed"),
+                "declared_qty": bom_result.get("declared_qty"),
+                "calculated_qty": bom_result.get("calculated_qty"),
+                "choices": bom_result.get("choices"),
             }, ensure_ascii=False, indent=2)
 
         batch_qty = bom_result["batch_qty"]
