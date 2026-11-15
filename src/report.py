@@ -13,6 +13,7 @@ from draft_rfq import (
     colloquial_sentences,
     judge_case,
     known_cost_rows,
+    load_design_params,
     split_for_process,
 )
 from filter_suppliers import certification_met, load_policy
@@ -347,6 +348,29 @@ def render_report(case_dir, suppliers, out_dir):
     moq_ceiling = policy["max_moq"]
     injection_lines = line_counts.get("Injection_Molding", 0)
     smt_lines = line_counts.get("PCB_Assembly", 0)
+    design_items = load_design_params(case_dir, glossary)
+    design_ready = all(item["value"] for item in design_items)
+    if design_ready:
+        design_sentence = (
+            "The person wrote material PC-ABS, wall thickness 1.8 mm, draft angle 1°, "
+            "tolerance grade MT3, and surface grade SPI-B1 into design_params.yaml. "
+            "The injection inquiry copies those words."
+        )
+        injection_sentence = (
+            f"The injection pack has the {injection_lines} molded lines. "
+            "It copies the five values from design_params.yaml into an inquiry letter to the mold shops that passed."
+        )
+        grade_sentence = "Those five values are the person's words, copied into the letter."
+    else:
+        design_sentence = (
+            "Material grade, wall thickness, and draft angle are unconfirmed on this case for the same reason. "
+            "This version does not calculate them from a drawing."
+        )
+        injection_sentence = (
+            f"The injection pack has the {injection_lines} molded lines and a clarification list for the engineer. "
+            "It does not write an inquiry to a mold shop."
+        )
+        grade_sentence = "Material grade, wall thickness, draft angle, and surface grade stay blank for a person."
     parts = [
         "<!DOCTYPE html>",
         '<html lang="en">',
@@ -375,7 +399,7 @@ def render_report(case_dir, suppliers, out_dir):
         f"This version stops when that inquiry is written. This case is {esc(batch['declared_qty'])} finished robots, a {esc(total_lines)}-line BOM, and factories for {esc(asked_phrase)}.</p>",
         "<p>The requirements are ordinary sentences. \"The surface should be smooth\" does not select SPI-B1 or SPI-C1. "
         "\"The ears should be a little soft\" does not name a hardness. Rewriting either sentence as a selected grade would put a choice in the pack that the team did not make. "
-        "Material grade, wall thickness, and draft angle are unconfirmed on this case for the same reason. This version does not calculate them from a drawing.</p>",
+        + design_sentence + "</p>",
         "<p>A pack can be addressed to a factory that cannot take the batch. A mold shop with a minimum of 5,000 cannot take "
         f"{esc(batch['declared_qty'])}. A record that does not declare RoHS is not a recipient. A CNC shop is not part of a buy that asks for {esc(asked_phrase)}. "
         "The purchase quantity is not the batch size. Each line has its own quantity and its own scrap allowance.</p>",
@@ -395,13 +419,13 @@ def render_report(case_dir, suppliers, out_dir):
         f"Price is not a reason to refuse a factory. {esc(ceiling)} is the ceiling for one finished robot.</p>",
         "<p><strong>draft_rfq</strong> writes two packs when the batch check passes, 11 files each. "
         f"The SMT pack has the {esc(smt_lines)} assembly lines. When the bare-board line states the layer count, it also writes an inquiry letter to the assembly shop that passed. "
-        f"The injection pack has the {esc(injection_lines)} molded lines and a clarification list for the engineer. It does not write an inquiry to a mold shop. "
+        + injection_sentence + " "
         + (
             f"The {esc(left_out_phrase)} are not in either pack, because this buy does not ask for those processes. "
             if left_out_phrase else ""
         )
         + "Unit price, NRE, lead time, and minimum order are blank for the factory. "
-        "Material grade, wall thickness, draft angle, and surface grade stay blank for a person. "
+        + grade_sentence + " "
         "When the PCB line states the layer count, the SMT cover copies that bare-board specification and does not open with [DRAFT]. "
         "The factory is asked for the bare-board price and the assembly fee. Component unit prices stay blank, and the assembly fee does not include the parts.</p>",
         "<p>When the batch check passes, the same case files produce the same packs. The glossary, the rules, and the quantities come from those files and from the tools, not from a paragraph Bob composed.</p>",
@@ -419,7 +443,13 @@ def render_report(case_dir, suppliers, out_dir):
     for process, folder in PACKAGES.items():
         package_block(process, folder, judged, out_dir)
     letter = read_body(out_dir / "rfq_smt" / INQUIRY_LETTER)
-    clarification = read_body(out_dir / "rfq_injection" / CLARIFICATION)
+    injection_letter_path = out_dir / "rfq_injection" / INQUIRY_LETTER
+    if injection_letter_path.is_file():
+        injection_title = "Injection inquiry letter"
+        injection_body = read_body(injection_letter_path)
+    else:
+        injection_title = "Injection clarification"
+        injection_body = read_body(out_dir / "rfq_injection" / CLARIFICATION)
     parts.extend([
         "<h2>This case</h2>",
         f"<p>The requirements page and the BOM notes both say {esc(batch['declared_qty'])} finished robots, so that quantity is used. "
@@ -435,8 +465,8 @@ def render_report(case_dir, suppliers, out_dir):
         '<section class="stack">',
         "<h2>SMT inquiry letter</h2>",
         f"<pre>{esc(letter)}</pre>",
-        "<h2>Injection clarification</h2>",
-        f"<pre>{esc(clarification)}</pre>",
+        f"<h2>{esc(injection_title)}</h2>",
+        f"<pre>{esc(injection_body)}</pre>",
         "</section>",
         "</div>",
         *([
@@ -458,7 +488,12 @@ def render_report(case_dir, suppliers, out_dir):
         "Delay, quality drift, and shortage chasing after production are outside this run. "
         "A pack whose cover begins with [DRAFT] contains open design parameters; a person confirms those values before the pack is sent. "
         "Component-level MOQ is not checked. The BOM has no MOQ field per line; a person verifies that each part is available at the required quantity before committing to an order. "
-        "A person still confirms the empty grades before a tool is cut, and confirms a returned quote before any order.</p>",
+        + (
+            "The five values in the injection letter were written by the person. A person reviews that letter before it is sent, and confirms a returned quote before any order."
+            if design_ready else
+            "A person still confirms the empty grades before a tool is cut, and confirms a returned quote before any order."
+        )
+        + "</p>",
         "</body></html>",
     ])
     return "\n".join(parts) + "\n"

@@ -97,12 +97,15 @@
     {"source_phrase": "表面要光滑", "glossary_id": "SPI-FINISH", "status": "needs_human"}
   ],
 
-  "gaps": [
-    "材料",
-    "壁厚",
-    "拔模角",
-    "公差等级"
-  ],
+  "gaps": [],
+
+  "design_params": {
+    "材料": "PC-ABS",
+    "壁厚": "1.8 mm",
+    "拔模角": "1°",
+    "公差等级": "MT3",
+    "表面等级": "SPI-B1"
+  },
 
   "suppliers": [
     {"supplier_id": "SUP_IM_01",  "status": "pass"},

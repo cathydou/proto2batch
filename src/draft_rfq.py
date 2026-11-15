@@ -4,6 +4,8 @@ import io
 import re
 from pathlib import Path
 
+import yaml
+
 from openpyxl import Workbook
 
 from filter_suppliers import judge_matched, load_active_processes, load_policy
@@ -18,6 +20,15 @@ PACKAGES = {
 
 INQUIRY_LETTER = "inquiry_letter.txt"
 CLARIFICATION = "parameter_completion.txt"
+DESIGN_PARAMS_FILE = "design_params.yaml"
+DESIGN_PARAM_KEYS = ("材料", "壁厚", "拔模角", "公差等级", "表面等级")
+DESIGN_PARAM_LABELS = {
+    "材料": "Material",
+    "壁厚": "Wall thickness",
+    "拔模角": "Draft angle",
+    "公差等级": "Tolerance grade",
+    "表面等级": "Surface grade",
+}
 
 FILENAMES = [
     "01_cover.txt",
@@ -229,6 +240,36 @@ def split_for_process(judged, process):
     return passed, held, rejected
 
 
+def surface_candidates(glossary):
+    for entry in glossary["entries"]:
+        if entry["id"] != "SPI-FINISH":
+            continue
+        match = re.search(r"Candidates:\s*(.+)", entry["requirement"])
+        if match is None:
+            return []
+        return [part.strip().rstrip(".") for part in match.group(1).split(",") if part.strip()]
+    return []
+
+
+def load_design_params(case_dir, glossary):
+    path = Path(case_dir) / DESIGN_PARAMS_FILE
+    saved = {}
+    if path.is_file():
+        loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        if not isinstance(loaded, dict):
+            raise ValueError(f"{DESIGN_PARAMS_FILE} must be a mapping")
+        saved = loaded
+    items = []
+    for key in DESIGN_PARAM_KEYS:
+        raw = saved.get(key)
+        value = None if raw is None or str(raw).strip() == "" else str(raw).strip()
+        item = {"key": key, "value": value}
+        if key == "表面等级":
+            item["candidates"] = surface_candidates(glossary)
+        items.append(item)
+    return items
+
+
 def states_layer_count(specification):
     text = "".join(str(specification).casefold().split())
     return "四层" in str(specification) or "4层" in text or "4-layer" in text
@@ -257,18 +298,23 @@ def quote_ask(row, bare_line_no):
     return "leave blank"
 
 
-def questions_for(process, phrase_result, bare_board=None):
+def questions_for(process, phrase_result, bare_board=None, design_items=None):
+    filled = {item["key"]: item["value"] for item in (design_items or []) if item["value"]}
     lines = []
     for label, (owner, question) in GAP_QUESTIONS.items():
         if owner != process:
             continue
         if label == "PCB 层数" and bare_board is not None:
             continue
+        if filled.get(label):
+            continue
         lines.append("[DESIGN-GAP] " + question + " Value: empty.")
     for item in phrase_result["matches"]:
         if item["status"] != "needs_human":
             continue
         if process != "Injection_Molding":
+            continue
+        if item["glossary_id"] == "SPI-FINISH" and filled.get("表面等级"):
             continue
         lines.append(
             f"[DESIGN-GAP] {item['glossary_id']}: {item['requirement']} Value: empty."
@@ -363,6 +409,29 @@ def inquiry_letter(batch_qty, recipient, bare_board):
     ]) + "\n"
 
 
+def injection_inquiry(batch_qty, recipients, design_items):
+    lines = [
+        f"To: {item['supplier']['supplier_id']} {item['supplier']['name']}"
+        for item in recipients
+    ]
+    lines.extend([
+        "",
+        "Inquiry",
+        "Project: AICat desktop robot, first batch",
+        f"Quantity: {batch_qty} finished units",
+        "",
+        "Please quote the molded parts for this batch.",
+    ])
+    for item in design_items:
+        lines.append(f"{DESIGN_PARAM_LABELS[item['key']]}: {item['value']}")
+    lines.extend([
+        "",
+        "Enter the molded-part unit price and the tool cost in 11_quote_response.xlsx.",
+        "",
+    ])
+    return "\n".join(lines) + "\n"
+
+
 def supplier_block(item):
     supplier = item["supplier"]
     rule = item["rule"] or "-"
@@ -377,7 +446,7 @@ def supplier_block(item):
     ])
 
 
-def cover_body(process, batch_qty, passed, held, rejected, questions, has_design_gaps=False, confirmed_board=None):
+def cover_body(process, batch_qty, passed, held, rejected, questions, has_design_gaps=False, confirmed_board=None, confirmed_design=None):
     lines = []
     if has_design_gaps:
         lines.append("[DRAFT: design parameters unconfirmed — confirm before sending]")
@@ -395,6 +464,10 @@ def cover_body(process, batch_qty, passed, held, rejected, questions, has_design
             confirmed_board,
             "Ask for the bare-board unit price and the SMT assembly fee. Component unit prices stay blank.",
         ])
+    if confirmed_design:
+        lines.extend(["", "Confirmed design parameters"])
+        for item in confirmed_design:
+            lines.append(f"{DESIGN_PARAM_LABELS[item['key']]}: {item['value']}")
     lines.extend([
         "",
         "Recipients",
@@ -627,6 +700,7 @@ def draft_rfq(case_dir, suppliers, out_dir):
         expanded.append(item)
     chip = read_chip(case_dir / "firmware.yaml")
     phrase_result = normalize_phrases(colloquial_sentences(requirements_text), glossary["entries"])
+    design_items = load_design_params(case_dir, glossary)
     judged, _by_id = judge_case(suppliers, policy, batch_qty, active)
     written = {}
     for process, folder_name in PACKAGES.items():
@@ -634,16 +708,19 @@ def draft_rfq(case_dir, suppliers, out_dir):
             raise ValueError(f"{process} is not in the requirements process line")
         passed, held, rejected = split_for_process(judged, process)
         bare = bare_board_row(expanded) if process == "PCB_Assembly" else None
-        questions = questions_for(process, phrase_result, bare)
+        questions = questions_for(process, phrase_result, bare, design_items)
         has_design_gaps = any(q.startswith("[DESIGN-GAP]") for q in questions)
         ready = ready_entries(process, phrase_result, glossary)
         package_dir = out_dir / folder_name
         package_dir.mkdir(parents=True, exist_ok=True)
         process_rows = [row for row in expanded if row["process_category"] == process]
         confirmed = board_text(bare) if bare is not None and not has_design_gaps else None
+        confirmed_design = [
+            item for item in design_items if item["value"]
+        ] if process == "Injection_Molding" else None
         bodies = {
             FILENAMES[0]: cover_body(
-                process, batch_qty, passed, held, rejected, questions, has_design_gaps, confirmed
+                process, batch_qty, passed, held, rejected, questions, has_design_gaps, confirmed, confirmed_design
             ),
             FILENAMES[2]: design_body(process, bare),
             FILENAMES[3]: quality_body(process, ready),
@@ -682,10 +759,23 @@ def draft_rfq(case_dir, suppliers, out_dir):
                     inquiry_letter(batch_qty, recipient, bare),
                 )
         if process == "Injection_Molding":
-            write_text(
-                package_dir / CLARIFICATION,
-                clarification_body(batch_qty, questions, passed, rejected),
-            )
+            design_ready = all(item["value"] for item in design_items) and not has_design_gaps and passed
+            letter_path = package_dir / INQUIRY_LETTER
+            clarification_path = package_dir / CLARIFICATION
+            if design_ready:
+                if clarification_path.exists():
+                    clarification_path.unlink()
+                write_text(
+                    letter_path,
+                    injection_inquiry(batch_qty, passed, design_items),
+                )
+            else:
+                if letter_path.exists():
+                    letter_path.unlink()
+                write_text(
+                    clarification_path,
+                    clarification_body(batch_qty, questions, passed, rejected),
+                )
         written[folder_name] = {
             "process": process,
             "recipients": [item["supplier_id"] for item in passed],

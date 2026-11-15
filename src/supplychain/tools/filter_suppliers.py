@@ -17,7 +17,8 @@ from pathlib import Path
 
 from supplychain.tools.parse_bom import parse_bom
 from filter_suppliers import load_policy, load_active_processes, judge_matched
-from draft_rfq import SCRIPTED_SUPPLIERS
+from draft_rfq import SCRIPTED_SUPPLIERS, load_design_params
+from normalize_process import load_glossary
 
 
 def filter_suppliers_tool(case_dir: str) -> str:
@@ -71,9 +72,11 @@ def filter_suppliers_tool(case_dir: str) -> str:
                 "rule": rule,
             })
 
+        glossary = load_glossary(root)
         return json.dumps({
             "status": "pass",
             "suppliers": suppliers_result,
+            "injection_design_items": load_design_params(path, glossary),
         }, ensure_ascii=False, indent=2)
 
     except (FileNotFoundError, ValueError) as exc:
