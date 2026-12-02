@@ -1,125 +1,129 @@
 # Proto2Batch
 
-Universal BOM-to-RFQ agent for hardware pilot runs. An early hardware team drops in an electronic-product BOM and a one-page requirements file. Proto2Batch writes factory-quotable inquiry packs and does not send them.
+**Universal BOM-to-RFQ agent for hardware pilot runs.**
 
-This repository is the Proto2Batch entry for the IBM AI Builders Challenge.
+An early hardware team drops in an electronic-product BOM (`bom.csv`) and a one-page requirements file (`requirements.pdf`). Proto2Batch converts them into factory-quotable inquiry packs—with human sign-off on missing specifications and zero parameter guesswork—and stops before sending anything.
 
-## What it does
+> Submitted for the **IBM AI Builders Challenge** (AI for Business).
 
-Unstructured reading and deterministic engineering stay apart.
+---
 
-Docling reads `requirements.pdf` into text. Python then does the work a quote depends on: finished-unit count, purchase quantity, process split, glossary match, and supplier screening. The model does not invent a hardness, a price, a model number, a third quantity, or a missing minimum order.
+## Core Design Principles
 
-When a quote-blocking field is empty, `parse_bom` returns `needs_human` and a `questions` list. The person answers in order. Each answer is repeated and confirmed, then written to the file named in that question. A missing key is still unanswered. An empty string is the choice to leave that item blank. The four writing tools run again only after those files are saved.
+* **Unstructured Reading vs. Deterministic Engineering:** Docling extracts text from `requirements.pdf`. Deterministic Python code handles everything a factory quote depends on: finished-unit count, purchase quantity, process split, glossary mapping, and supplier screening.
+* **Zero Parameter Guesswork:** The LLM never invents a material hardness, unit price, part number, third quantity, or missing minimum order quantity (MOQ).
+* **Human-in-the-Loop Checkpoints:** When a quote-blocking field is missing or ambiguous, `parse_bom` pauses with `needs_human` and an ordered `questions` list. Answers are confirmed and saved to case YAML files before any RFQ pack is written.
+* **Model- & Client-Agnostic (MCP):** There is no hardcoded LLM API key in this repository. Any MCP-compatible client (IBM Bob, Claude Desktop, Cursor) brings its own model and connects over stdio.
 
-`AGENTS.md` is the instruction file for an MCP client. It states the tool order, the answer files, and the rule that a rejected supplier is not added back.
+---
 
 ## Architecture
 
 ```text
-requirements.pdf  -- Docling --> text
-bom.csv           -- Python  --> purchase qty, questions, process split
-glossary.yaml     -- Python  --> ready requirements, or a gap left empty
-policy.yaml       -- Python  --> certification and minimum-order rules
-suppliers.json    -- seed  --> supply_chain.db
-                                      |
-                                      +-- filter_suppliers writes audit_logs
-                                      +-- query_supply_chain_history reads only
-draft_rfq writes out/<case>/ and does not send the files
+requirements.pdf  ── Docling ──▶ text
+bom.csv           ── Python  ──▶ purchase qty, questions, process split
+glossary.yaml     ── Python  ──▶ standardized specs, or null gaps
+policy.yaml       ── Python  ──▶ certification & MOQ rules
+suppliers.json    ── seed    ──▶ supply_chain.db (SQLite)
+                                       │
+                                       ├── filter_suppliers ──▶ writes audit_logs
+                                       └── query_supply_chain_history (read-only)
+
+draft_rfq ──▶ writes out/<case>/ (never sends emails or POs)
 ```
 
-There is no `pyproject.toml`. The import root is `src/`. There is no large-model API key in this repository. The MCP client, if you use one, brings its own model.
+---
 
-## Five MCP tools
+## Five MCP Tools
 
-The server is `python -m supplychain.server`. It registers these tools:
+The MCP server (`python -m supplychain.server`) registers five tools. `AGENTS.md` defines the tool execution order, answer-file conventions, and the rule that a rejected supplier is never added back.
 
 | Tool | Role |
-| --- | --- |
-| `parse_bom` | Read the BOM and the finished-unit count. Return `needs_human` and `questions` when two counts conflict, a model is unspecified, a unit is not per piece, a design field is empty, or a requirements sentence matches no glossary entry. Purchase quantity is omitted until the count and the unit rule are known. |
-| `normalize_process` | Map colloquial sentences from the requirements page onto `glossary.yaml`. A `ready` entry can be copied into an inquiry. `SPI-FINISH` stays unselected until a person chooses a surface grade. An unmatched sentence is a gap with value `null`. It is not rewritten. |
-| `filter_suppliers` | Screen the catalog by process, certification, and minimum order. Records are loaded from `supply_chain.db`. Every decision is written to `audit_logs`. Price does not accept or reject a supplier. If `parse_bom` is not `pass`, this tool returns the questions and does not screen. |
-| `draft_rfq` | Write one inquiry pack for each kind of work on the BOM: bare board, SMT assembly fee, purchased parts, and injection. A missing process writes no empty pack. The SMT quote asks only for the assembly fee. The part list on that pack is a reference sheet and is not priced. The component pack asks for part unit prices. Unit price, processing fee, lead time, and minimum order stay blank for the factory. Recipients for the letters are read from `suppliers.json`. The tool does not send the files. |
-| `query_supply_chain_history` | Read-only lookup over `supply_chain.db`. It is not part of the writing sequence. |
+| :--- | :--- |
+| **`parse_bom`** | Reads `bom.csv` and the finished-unit count. Returns `needs_human` and `questions` when counts conflict, a part model is unspecified, a unit is not per-piece, a design field is empty, or a requirement matches no glossary entry. Omits purchase quantities until counts and unit rules are resolved. |
+| **`normalize_process`** | Maps colloquial sentences from the requirements page onto `glossary.yaml`. Keeps `SPI-FINISH` unselected until a surface grade is chosen. Leaves unmatched sentences as `null` gaps without rewriting them. |
+| **`filter_suppliers`** | Screens suppliers from `supply_chain.db` by process capability, certification, and MOQ (`policy.yaml`). Logs every decision and rule code to `audit_logs`. Price never accepts or rejects a supplier. Skips screening if `parse_bom` is not `pass`. |
+| **`draft_rfq`** | Writes one inquiry pack per active process on the BOM: bare PCB, SMT assembly fee, purchased components, and injection molding. Skips absent processes. Leaves unit price, processing fee, lead time, and MOQ blank for factories to quote. Does not send files. |
+| **`query_supply_chain_history`** | Read-only lookup over `supply_chain.db` (outside the writing sequence). Accepts a JSON `action` (`query`, `diff_bom`, `baseline_anomaly`, `list_columns`) validated by Pydantic enums in `src/query_schema.py`. Rejects free-form SQL and caps `LIMIT` at 500. |
 
-`query_supply_chain_history` accepts a JSON object with an `action` field. No free-form SQL is accepted, and nothing is written.
+### SQLite Persistence & Guardrails
 
-- `query` runs a parameterised `SELECT` against `suppliers`, `sessions_bom`, or `audit_logs`. Column names and operators come from Pydantic enums in `src/query_schema.py`. `LIMIT` is capped at 500.
-- `diff_bom` compares two stored BOM versions for one case directory.
-- `baseline_anomaly` compares a proposed MOQ or unit price with the historical average for a process category and returns `needs_human` when the proposal is more than 25 percent above that average.
-- `list_columns` returns the allowed column names for one table.
+`supply_chain.db` is created automatically at the repository root on first run (local output, gitignored). `suppliers.json` remains the source of truth:
 
-### SQLite
+* **`suppliers`**: Seeded supplier catalog.
+* **`sessions_bom`**: One row per parse or clarification run, storing BOM snapshots and pipeline status.
+* **`audit_logs`**: One row per supplier screening decision with the corresponding rule code.
 
-`supply_chain.db` is created at the repository root on first use. It is local output and is gitignored. `suppliers.json` remains the catalog source. `ensure_db` creates three tables and seeds suppliers that are not already present:
+---
 
-- `suppliers` holds the catalog.
-- `sessions_bom` holds one row per parse or clarification run, including the BOM lines and pipeline status.
-- `audit_logs` holds one row per supplier screening decision, with the rule code.
+## Quick Start
 
-## Run it
+### 1. Installation
 
-Install once from the repository root:
+Clone the repository and install dependencies into a virtual environment (no `pyproject.toml`; import root is `src/`):
 
 ```bash
+git clone https://github.com/cathydou/proto2batch.git
+cd proto2batch
+
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Docling reads the requirements PDF. The first run can download its layout models. That download is not an API key for this project.
+*(Note: On first run, Docling may download its local PDF layout models. No external LLM API key is required.)*
 
-### MCP server
+---
 
-Any MCP client can launch the server over stdio. No model key is set in this repository. Point `PYTHONPATH` at `src/` and use the Python from the virtual environment you just created.
+### 2. Run as an MCP Server (IBM Bob, Claude Desktop, Cursor)
 
-`mcp.json`:
+Add the server configuration to your MCP client (`mcp.json`), replacing both absolute paths with your local directory:
 
 ```json
 {
   "mcpServers": {
     "proto2batch": {
-      "command": "/absolute/path/to/Proto2Batch/.venv/bin/python",
+      "command": "/absolute/path/to/proto2batch/.venv/bin/python",
       "args": ["-m", "supplychain.server"],
       "env": {
-        "PYTHONPATH": "/absolute/path/to/Proto2Batch/src"
+        "PYTHONPATH": "/absolute/path/to/proto2batch/src"
       }
     }
   }
 }
 ```
 
-The same shape works for IBM Bob, Claude Desktop, and Cursor. Replace both absolute paths. Do not put a bearer token or a model API key in this file.
+Open this repository in your MCP client so it reads `AGENTS.md`, then prompt:
 
-Give the client `AGENTS.md`, or open this repository so the client reads it. The working instruction is short: run `cases/esp32_desktop_robot`, call `parse_bom`, `normalize_process`, `filter_suppliers`, then `draft_rfq`, and stop to ask when a tool returns `needs_human`.
+> *"Run `cases/esp32_desktop_robot`: call `parse_bom`, `normalize_process`, `filter_suppliers`, and `draft_rfq` in order, and pause to ask me whenever a tool returns `needs_human`."*
 
-### Command line
+---
 
-The command-line runner calls the four writing tools in order. It does not call `query_supply_chain_history`. If `parse_bom` returns `needs_human`, the run stops and writes no inquiry.
+### 3. Run via Command Line (Standalone CLI)
+
+The CLI runner executes the four writing tools sequentially without requiring an LLM client. If `parse_bom` returns `needs_human`, execution halts and writes no inquiry files:
 
 ```bash
 PYTHONPATH=src python -m supplychain run cases/esp32_desktop_robot
 ```
 
-Output goes to `out/esp32_desktop_robot/`: `trace.json`, `report.html`, and one directory per pack that the BOM actually contains.
+Outputs are written to `out/esp32_desktop_robot/`: `trace.json`, `report.html`, and one folder per active RFQ pack.
 
-## Verification case
+---
 
-`cases/esp32_desktop_robot` is a 500-unit ESP32 desktop robot. `bom.csv` has 59 component rows. The requirements page states the same finished-unit count, so the batch question is not asked unless the two counts differ. `firmware.yaml` names the chip. `batch_choice.yaml` is used only when the person must choose between two counts, or when neither document states a count.
+## Verification Case & Repository Layout
 
-Shared inputs live at the repository root:
+`cases/esp32_desktop_robot` is a **500-unit ESP32 desktop robot** pilot case with **59 component rows** in `bom.csv`. Both `bom.csv` and `requirements.pdf` declare 500 units, so batch conflict prompts are skipped unless counts diverge (`cases/esp32_desktop_robot_1000` tests count-conflict interruption).
 
 | Path | Role |
-| --- | --- |
-| `policy.yaml` | Certification list, maximum MOQ, and commercial terms. The agent does not edit these rules. |
-| `glossary.yaml` | Process phrases. An unmatched sentence stays empty until a person answers. |
-| `suppliers.json` | Catalog source. Screening reads the SQLite copy seeded from this file. |
-| `AGENTS.md` | Tool order and answer-file rules for the MCP client. |
-| `src/supplychain/server.py` | MCP server entry. |
-| `src/supplychain/__main__.py` | CLI entry: `python -m supplychain run <case_dir>`. |
-| `src/query_schema.py` | Pydantic enums for the read-only query tool. |
-| `src/db_manager.py` | SQLite schema, supplier seed, session rows, and audit rows. |
+| :--- | :--- |
+| `policy.yaml` | Certification requirements, maximum MOQ thresholds, and commercial terms (read-only). |
+| `glossary.yaml` | Standardized process phrases; unmatched requirements remain `null` until answered. |
+| `suppliers.json` | Source supplier catalog used to seed `supply_chain.db`. |
+| `AGENTS.md` | Workflow order, answer-file mapping, and supplier non-reinstatement rules for MCP clients. |
+| `src/supplychain/server.py` | MCP stdio server entry point (`python -m supplychain.server`). |
+| `src/supplychain/__main__.py` | Standalone CLI entry point (`python -m supplychain run <case_dir>`). |
+| `src/query_schema.py` | Pydantic enums and validation rules for read-only SQL queries. |
+| `src/db_manager.py` | SQLite table initialization, supplier seeding, session tracking, and audit logging. |
 
-A second product is a second directory under `cases/`. Its answers and its `out/<case-name>/` directory stay separate. Running the same case again overwrites that case's inquiry files.
-
-The program writes the inquiry files and stops. It does not email them, and it does not turn a quote into a purchase order.
+To run a new product, create a new directory under `cases/`. Its clarification answers and `out/<case-name>/` artifacts remain isolated.
