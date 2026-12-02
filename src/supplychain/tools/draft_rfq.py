@@ -1,10 +1,12 @@
 """
 draft_rfq — Sprint 2 Tool 4
 
-Reads a case directory, runs the full RFQ drafting pipeline using
-SCRIPTED_SUPPLIERS, and writes the inquiry packages to out_dir.
+Reads a case directory and writes one inquiry pack for each kind of work
+present on the BOM: bare board, SMT, and injection. Recipients come from
+suppliers.json. A missing process does not write an empty pack and does not
+fail the other packs.
 
-Batch check must be status='pass'. If not, returns an error and writes nothing.
+If parse_bom is needs_human, returns that status and writes nothing.
 
 Returns JSON with keys:
   status      "pass" | "error"
@@ -15,8 +17,10 @@ Returns JSON with keys:
 import json
 from pathlib import Path
 
+from category_bridge import load_suppliers
+from case_questions import project_root
 from supplychain.tools.parse_bom import parse_bom
-from draft_rfq import draft_rfq, SCRIPTED_SUPPLIERS
+from draft_rfq import draft_rfq
 
 
 def draft_rfq_tool(case_dir: str, out_dir: str) -> str:
@@ -42,12 +46,13 @@ def draft_rfq_tool(case_dir: str, out_dir: str) -> str:
         # Step 1: batch check first — do not write anything if fails
         bom_result = parse_bom(case_dir)
         if bom_result["status"] != "pass":
-            raise ValueError(
-                bom_result.get("source_mismatch_reason", "Batch check failed — not proceeding with RFQ.")
-            )
+            return json.dumps({
+                "status": "needs_human",
+                "message": bom_result.get("ask"),
+                "questions": bom_result.get("questions") or [],
+            }, ensure_ascii=False, indent=2)
 
-        # Step 2: run the full draft_rfq pipeline
-        written = draft_rfq(path, SCRIPTED_SUPPLIERS, Path(out_dir))
+        written = draft_rfq(path, load_suppliers(project_root(path)), Path(out_dir))
 
         recipients_by_package = {}
         any_open_gaps = False

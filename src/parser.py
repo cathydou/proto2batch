@@ -108,7 +108,13 @@ def parse_bom(case_dir):
     firmware_path = case_dir / "firmware.yaml"
 
     requirements = parse_requirements(pdf_path)
-    chip = read_chip(firmware_path)
+    if firmware_path.is_file():
+        try:
+            chip = read_chip(firmware_path)
+        except ValueError:
+            chip = None
+    else:
+        chip = None
     with bom_path.open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
 

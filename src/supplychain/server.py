@@ -1,11 +1,12 @@
 """
-SupplyChain-Agent MCP Server — Sprint 2
+SupplyChain-Agent MCP Server — Sprint 3
 
-Registers four tools in pipeline order:
+Registers five tools:
   1. parse_bom
   2. normalize_process
   3. filter_suppliers
   4. draft_rfq
+  5. query_supply_chain_history
 
 Run with:  python -m supplychain.server
 """
@@ -17,13 +18,15 @@ from supplychain.tools.parse_bom import parse_bom
 from supplychain.tools.normalize_process import normalize_process_tool
 from supplychain.tools.filter_suppliers import filter_suppliers_tool
 from supplychain.tools.draft_rfq import draft_rfq_tool
+from supplychain.tools.query_history import query_supply_chain_history_tool
 
 server = MCPServer(
     name="supplychain-agent",
-    version="0.2.0",
+    version="0.3.0",
     description=(
         "Supply chain decision agent for early-stage hardware teams. "
-        "Sprint 2: parse_bom → normalize_process → filter_suppliers → draft_rfq."
+        "Sprint 3: parse_bom -> normalize_process -> filter_suppliers -> draft_rfq "
+        "+ query_supply_chain_history for read-only SQL analytics and BOM diffs."
     ),
 )
 
@@ -32,12 +35,12 @@ server = MCPServer(
     name="parse_bom",
     description=(
         "Parse a case directory containing requirements.pdf and bom.csv. "
-        "Cross-checks the batch quantity declared in requirements.pdf against "
-        "the quantity referenced in bom.csv notes. "
-        "Returns status='pass' when both agree (or BOM has no batch hint), "
-        "or status='needs_human' when they conflict. "
-        "The result asks the engineer to choose one of the two quantities "
-        "and write it to batch_choice.yaml. After that file is saved, call this tool again."
+        "Reads the BOM and the finished-unit count. "
+        "Returns status='needs_human' and questions when two counts conflict, "
+        "a quote-blocking field is empty, a model is unspecified, a unit is not per piece, "
+        "or a requirements sentence matches no glossary entry. "
+        "Does not choose the answer. demand_qty is omitted until the finished-unit count "
+        "and that line's unit rule are known."
     ),
 )
 def tool_parse_bom(case_dir: str) -> str:
@@ -58,6 +61,11 @@ def tool_parse_bom(case_dir: str) -> str:
       batch_qty              int   — only present when status == "pass"
       processes              [str] — unique process_category values in BOM
       total_line_items       int
+      lines                  [object] — one BOM row; demand_qty only when status == "pass"
+      lot_unit_lines         [object] — rows whose unit is not per piece
+      unset_part_lines       [object] — manufacturer is unspecified, or mpn is empty
+      chip                   {firmware, bom_line_1_mpn}
+      processes_not_inquired [str] — BOM processes absent from the requirements process line
     """
     try:
         result = parse_bom(case_dir)
@@ -96,10 +104,12 @@ def tool_normalize_process(case_dir: str) -> str:
 @server.tool(
     name="filter_suppliers",
     description=(
-        "Filter SCRIPTED_SUPPLIERS against policy.yaml rules for the given case directory. "
-        "Reads BOM and requirements.pdf to determine batch_qty and active processes. "
-        "Returns needs_human if batch check fails. "
-        "Otherwise returns each supplier's status and rejection rule (R1/R2/R5/R6). "
+        "Screen the supplier catalog by process, certification, and minimum order. "
+        "Records are loaded from supply_chain.db. "
+        "Returns needs_human and questions when parse_bom is not pass. "
+        "Otherwise returns each screened supplier's status and rule, and logs "
+        "every decision to audit_logs. "
+        "Price does not accept or reject a supplier. "
         "Call after normalize_process."
     ),
 )
@@ -123,10 +133,12 @@ def tool_filter_suppliers(case_dir: str) -> str:
 @server.tool(
     name="draft_rfq",
     description=(
-        "Generate RFQ packages for all active processes and write them to out_dir. "
-        "Uses SCRIPTED_SUPPLIERS (the frozen demo cast). "
-        "Returns error without writing files if batch check fails. "
-        "Call after filter_suppliers."
+        "Write an inquiry pack for each kind of work present on the BOM: "
+        "bare board, SMT assembly fee, purchased parts, and injection. "
+        "Recipients come from suppliers.json. "
+        "A missing process writes no empty pack and does not fail the other packs. "
+        "Returns needs_human and writes nothing while questions are open. "
+        "Does not send the files. Call after filter_suppliers."
     ),
 )
 def tool_draft_rfq(case_dir: str, out_dir: str) -> str:
@@ -147,6 +159,63 @@ def tool_draft_rfq(case_dir: str, out_dir: str) -> str:
       packages  dict  — {folder_name: {process, recipients, hold, rejected}}
     """
     return draft_rfq_tool(case_dir, out_dir)
+
+
+@server.tool(
+    name="query_supply_chain_history",
+    description=(
+        "Read-only SQL analytics over supply_chain.db. "
+        "Accepts a JSON payload with an 'action' field. "
+        "Actions: "
+        "'query' — parameterised SELECT against suppliers, sessions_bom, or audit_logs "
+        "(column names and operators validated by Pydantic enum, LIMIT capped at 500, no writes); "
+        "'diff_bom' — compare two stored BOM versions for a case_dir and return added, "
+        "removed, changed, and unchanged line items; "
+        "'baseline_anomaly' — aggregate historical MOQ and unit price baselines for a "
+        "process category and flag a needs_human warning when a proposed value deviates "
+        "more than 25% above the category average (configurable); "
+        "'list_columns' — return the allowed column names for a given table. "
+        "No free-form SQL is accepted. No data is written."
+    ),
+)
+def tool_query_supply_chain_history(payload_json: str, case_dir: str = "") -> str:
+    """
+    Parameters
+    ----------
+    payload_json : str
+        JSON object with key 'action' and action-specific fields.
+
+        action='query'
+          table      : 'suppliers' | 'sessions_bom' | 'audit_logs'
+          columns    : list of column names (omit for SELECT *)
+          filters    : list of {column, operator, value}
+                       operator: '=' | '!=' | '>' | '<' | '>=' | '<=' | 'LIKE'
+          order_by   : column name
+          order_desc : bool
+          limit      : 1-500 (default 500)
+
+        action='diff_bom'
+          case_dir       : path to the case directory
+          base_version   : e.g. 'v1'
+          target_version : e.g. 'v2'
+
+        action='baseline_anomaly'
+          process_category : e.g. 'PCB_Assembly'
+          proposed_moq     : int (optional)
+          proposed_price   : float (optional)
+          threshold        : float deviation fraction (default 0.25)
+
+        action='list_columns'
+          table : 'suppliers' | 'sessions_bom' | 'audit_logs'
+
+    case_dir : str, optional
+        Any case directory path; used to locate supply_chain.db.
+
+    Returns
+    -------
+    JSON string with key 'status' and action-specific result keys.
+    """
+    return query_supply_chain_history_tool(payload_json, case_dir)
 
 
 if __name__ == "__main__":

@@ -23,6 +23,35 @@ def certification_met(supplier, required):
     return False
 
 
+def screen_supplier(supplier, policy, batch_qty):
+    """Process is selected by the caller. Price is not a screen. A missing MOQ is not invented."""
+    for required in policy["certifications_required"]:
+        if not certification_met(supplier, required):
+            return "reject", "R2"
+    moq = supplier.get("moq")
+    if isinstance(moq, int):
+        if moq > policy["max_moq"]:
+            return "reject", "R1"
+        if batch_qty is not None and moq > batch_qty:
+            return "reject", "R6"
+    return "pass", None
+
+
+def judge_category(suppliers, policy, batch_qty, category):
+    judged = []
+    for supplier in suppliers:
+        if supplier.get("category") != category:
+            continue
+        status, rule = screen_supplier(supplier, policy, batch_qty)
+        judged.append({
+            "supplier": supplier,
+            "supplier_id": supplier["supplier_id"],
+            "status": status,
+            "rule": rule,
+        })
+    return judged
+
+
 def judge_matched(supplier, policy, batch_qty, active_processes):
     if supplier.get("category") not in active_processes:
         return "reject", "R5"

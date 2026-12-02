@@ -1,4 +1,4 @@
-"""One local run of the four tools. Writes trace.json, report.html, and both RFQ packs."""
+"""One local run of the four tools. Writes trace.json, report.html, and the RFQ packs that the BOM contains."""
 
 import json
 import sys
@@ -9,7 +9,8 @@ SRC = Path(__file__).resolve().parents[1]
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from draft_rfq import FILENAMES, SCRIPTED_SUPPLIERS
+from category_bridge import load_suppliers
+from draft_rfq import FILENAMES
 from report import write_report
 from supplychain.tools.draft_rfq import draft_rfq_tool
 from supplychain.tools.filter_suppliers import filter_suppliers_tool
@@ -91,7 +92,7 @@ def run(case_arg):
         )
         if status == "pass":
             try:
-                write_report(case_dir, SCRIPTED_SUPPLIERS, out_dir)
+                write_report(case_dir, load_suppliers(root), out_dir)
             except Exception as exc:
                 overall = "error"
                 tools.append({
@@ -121,8 +122,10 @@ def run(case_arg):
         print(trace_path)
         return 1
 
+    draft_out = next(item["output"] for item in tools if item["name"] == "draft_rfq")
+    folders = list((draft_out.get("packages") or {}))
     missing = []
-    for folder in ("rfq_injection", "rfq_smt"):
+    for folder in folders:
         for name in FILENAMES:
             if not (out_dir / folder / name).is_file():
                 missing.append(f"{folder}/{name}")
@@ -132,8 +135,8 @@ def run(case_arg):
 
     print(trace_path)
     print(out_dir / "report.html")
-    print(out_dir / "rfq_injection")
-    print(out_dir / "rfq_smt")
+    for folder in folders:
+        print(out_dir / folder)
     return 0
 
 

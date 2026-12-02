@@ -1,16 +1,23 @@
 # Python
 venv/
+.venv/
 __pycache__/
 *.pyc
 *.pyo
 .pytest_cache/
 
-# 输出
+# Generated output and local databases
 out/
 *.log
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
 
-# 系统
+# System and secrets
 .DS_Store
 .env
 .contextforge/
 .bob/mcp.json
+SupplyChain-Agent.pdf

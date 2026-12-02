@@ -4,19 +4,16 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
+from case_questions import PACKS, load_design_params
 from draft_rfq import (
-    CLARIFICATION,
+    DESIGN_PARAM_LABELS,
     FILENAMES,
     INQUIRY_LETTER,
-    PACKAGES,
-    SCRIPTED_SUPPLIERS,
     colloquial_sentences,
-    judge_case,
-    known_cost_rows,
-    load_design_params,
+    english_supplier_name,
     split_for_process,
 )
-from filter_suppliers import certification_met, load_policy
+from filter_suppliers import certification_met, judge_category, load_policy
 from normalize_process import load_glossary, normalize_phrases
 from parse_requirements import PROSE_TO_PROCESS
 from parser import parse_bom
@@ -48,10 +45,8 @@ def active_processes(requirements):
     for item in requirements["prose_processes"]:
         key = item.replace(" ", "").casefold()
         if key not in prose:
-            raise ValueError(f"requirements process has no category: {item}")
+            continue
         names.append(prose[key])
-    if not names:
-        raise ValueError("requirements text has no process line")
     return names
 
 
@@ -199,7 +194,7 @@ def english_join(items):
 
 
 def factory_label(supplier):
-    return f"{supplier['supplier_id']} {supplier['name']}"
+    return f"{supplier['supplier_id']} {english_supplier_name(supplier)}"
 
 
 def labels_for(ids, judged):
@@ -223,7 +218,7 @@ def pack_line(pack, judged):
 def outside_line(judged, asked_phrase):
     outside = [
         item for item in judged
-        if item["supplier"]["category"] not in PACKAGES
+        if item["supplier"]["category"] not in {pack["category"] for pack in PACKS}
     ]
     if not outside:
         return ""
@@ -337,7 +332,8 @@ def render_report(case_dir, suppliers, out_dir):
     for component in parsed["components"]:
         line_counts[component["process"]] = line_counts.get(component["process"], 0) + 1
     left_order = ["Assembly", "Packaging", "Hardware"]
-    left_names = [name for name in line_counts if name not in PACKAGES]
+    quoted_processes = {"Injection_Molding", "PCB_Assembly"}
+    left_names = [name for name in line_counts if name not in quoted_processes]
     left_names.sort(key=lambda name: left_order.index(name) if name in left_order else 99)
     left_out_phrase = english_join([
         f"{line_counts[name]} {role_name(name)} lines" for name in left_names
@@ -347,20 +343,21 @@ def render_report(case_dir, suppliers, out_dir):
     ceiling = f"{policy['finished_robot_cost_ceiling']} {policy['currency']}"
     moq_ceiling = policy["max_moq"]
     injection_lines = line_counts.get("Injection_Molding", 0)
-    smt_lines = line_counts.get("PCB_Assembly", 0)
     design_items = load_design_params(case_dir, glossary)
     design_ready = all(item["value"] for item in design_items)
     if design_ready:
+        copied = ", ".join(
+            f"{DESIGN_PARAM_LABELS[item['key']]} {item['value']}" for item in design_items
+        )
         design_sentence = (
-            "The person wrote material PC-ABS, wall thickness 1.8 mm, draft angle 1°, "
-            "tolerance grade MT3, and surface grade SPI-B1 into design_params.yaml. "
+            f"The person wrote {copied} into design_params.yaml. "
             "The injection inquiry copies those words."
         )
         injection_sentence = (
             f"The injection pack has the {injection_lines} molded lines. "
-            "It copies the five values from design_params.yaml into an inquiry letter to the mold shops that passed."
+            "It copies the confirmed values into an inquiry letter to the mold shops that passed."
         )
-        grade_sentence = "Those five values are the person's words, copied into the letter."
+        grade_sentence = "Those values are the person's words, copied into the letter."
     else:
         design_sentence = (
             "Material grade, wall thickness, and draft angle are unconfirmed on this case for the same reason. "
@@ -396,7 +393,7 @@ def render_report(case_dir, suppliers, out_dir):
         "<h1>SupplyChain-Agent</h1>",
         "<h2>Problem</h2>",
         "<p>A team can have a working prototype and a working electronic BOM and still have no written inquiry for the first batch. "
-        f"This version stops when that inquiry is written. This case is {esc(batch.get('batch_qty', batch['declared_qty']))} finished robots, a {esc(total_lines)}-line BOM, and factories for {esc(asked_phrase)}.</p>",
+        f"This version stops when that inquiry is written. This case is {esc(batch.get('batch_qty', batch['declared_qty']))} finished units, a {esc(total_lines)}-line BOM, and factories for {esc(asked_phrase)}.</p>",
         "<p>The requirements are ordinary sentences. \"The surface should be smooth\" does not select SPI-B1 or SPI-C1. "
         "\"The ears should be a little soft\" does not name a hardness. Rewriting either sentence as a selected grade would put a choice in the pack that the team did not make. "
         + design_sentence + "</p>",
@@ -415,19 +412,20 @@ def render_report(case_dir, suppliers, out_dir):
         "<p><strong>filter_suppliers</strong> reads policy.yaml. The first matching rule is the reason. "
         f"The factory must be doing {esc(asked_phrase)} for this buy. Its record must list ISO9001, the factory quality system. "
         "Its record must declare RoHS, a product-compliance statement on that record, not a third-party certificate attached here. "
-        f"Its minimum order must not be above {esc(moq_ceiling)} finished robots. A factory that fails is not a recipient. "
+        f"Its minimum order must not be above {esc(moq_ceiling)} finished units. A factory that fails is not a recipient. "
         f"Price is not a reason to refuse a factory. {esc(ceiling)} is the ceiling for one finished robot.</p>",
-        "<p><strong>draft_rfq</strong> writes two packs when the batch check passes, 11 files each. "
-        f"The SMT pack has the {esc(smt_lines)} assembly lines. When the bare-board line states the layer count, it also writes an inquiry letter to the assembly shop that passed. "
+        "<p><strong>draft_rfq</strong> writes a pack only for work the BOM actually contains. "
+        "Bare-board rows go to a bare-board pack. Other PCB assembly rows go to an SMT pack when those rows exist. "
         + injection_sentence + " "
         + (
-            f"The {esc(left_out_phrase)} are not in either pack, because this buy does not ask for those processes. "
+            f"The {esc(left_out_phrase)} do not get a pack. "
             if left_out_phrase else ""
         )
-        + "Unit price, NRE, lead time, and minimum order are blank for the factory. "
+        + "A missing process does not write an empty pack and does not fail the other packs. "
+        + "Unit price, processing fee, lead time, and minimum order are blank for the factory. "
         + grade_sentence + " "
-        "When the PCB line states the layer count, the SMT cover copies that bare-board specification and does not open with [DRAFT]. "
-        "The factory is asked for the bare-board price and the assembly fee. Component unit prices stay blank, and the assembly fee does not include the parts.</p>",
+        "The SMT inquiry asks only for the assembly fee. The part list on that pack is a reference sheet. A component pack asks distributors for part unit prices. "
+        "Recipients come from the supplier catalog, screened by process, certification, and minimum order.</p>",
         "<p>When the batch check passes, the same case files produce the same packs. The glossary, the rules, and the quantities come from those files and from the tools, not from a paragraph Bob composed.</p>",
     ]
     if parsed["status"] != "pass":
@@ -439,17 +437,25 @@ def render_report(case_dir, suppliers, out_dir):
         ])
         return "\n".join(parts) + "\n"
 
-    judged, _by_id = judge_case(suppliers, policy, parsed["batch_qty"], active)
-    for process, folder in PACKAGES.items():
-        package_block(process, folder, judged, out_dir)
-    letter = read_body(out_dir / "rfq_smt" / INQUIRY_LETTER)
-    injection_letter_path = out_dir / "rfq_injection" / INQUIRY_LETTER
-    if injection_letter_path.is_file():
-        injection_title = "Injection inquiry letter"
-        injection_body = read_body(injection_letter_path)
-    else:
-        injection_title = "Injection clarification"
-        injection_body = read_body(out_dir / "rfq_injection" / CLARIFICATION)
+    judged = []
+    for pack in PACKS:
+        folder = out_dir / pack["folder"]
+        if not (folder / FILENAMES[0]).is_file():
+            continue
+        pack_judged = judge_category(suppliers, policy, parsed["batch_qty"], pack["category"])
+        package_block(pack["category"], pack["folder"], pack_judged, out_dir)
+        judged.extend(pack_judged)
+    letter_blocks = []
+    for pack, title in (
+        ("rfq_bare_board", "Bare-board inquiry letter"),
+        ("rfq_smt", "SMT inquiry letter"),
+        ("rfq_components", "Component inquiry letter"),
+        ("rfq_injection", "Injection inquiry letter"),
+    ):
+        letter_path = out_dir / pack / INQUIRY_LETTER
+        if letter_path.is_file():
+            letter_blocks.append(f"<h2>{esc(title)}</h2>")
+            letter_blocks.append(f"<pre>{esc(read_body(letter_path))}</pre>")
     parts.extend([
         "<h2>This case</h2>",
         *(
@@ -465,7 +471,7 @@ def render_report(case_dir, suppliers, out_dir):
                 f"<p>The requirements page and the BOM notes both say {esc(batch['declared_qty'])} finished robots, so that quantity is used.</p>",
             ]
         ),
-        "<p>The six factories below are the demonstration set, not the whole catalog. None of them has a quote on record.</p>",
+        "<p>Recipients below are the catalog records that passed for a pack this BOM contains. A rejected record keeps its rule number.</p>",
         '<div class="columns">',
         "<section>",
         "<h2>Factory screen</h2>",
@@ -475,23 +481,12 @@ def render_report(case_dir, suppliers, out_dir):
         ),
         "</section>",
         '<section class="stack">',
-        "<h2>SMT inquiry letter</h2>",
-        f"<pre>{esc(letter)}</pre>",
-        f"<h2>{esc(injection_title)}</h2>",
-        f"<pre>{esc(injection_body)}</pre>",
+        *letter_blocks,
         "</section>",
         "</div>",
         *([
             "<p>" + esc(outside_line(judged, asked_phrase)) + "</p>",
         ] if outside_line(judged, asked_phrase) else []),
-        "<p>Buyer cost notes for this robot. They are not quotes from those factories.</p>",
-        rows_html(
-            ["Thing", "Cost note"],
-            [
-                (esc(item), esc(f"{price}. {scope}"))
-                for item, price, scope in known_cost_rows(policy)
-            ],
-        ),
         "<h2>What this version does not do</h2>",
         "<p>The packs are written. They are not sent. There is no connection to a live supplier and no automatic email. "
         "A returned quote is not compared. Lead time is not negotiated. Mold cost is not split. "
@@ -520,8 +515,10 @@ def write_report(case_dir, suppliers, out_dir):
 
 
 if __name__ == "__main__":
+    from category_bridge import load_suppliers
+
     root = Path(__file__).resolve().parents[1]
     case_dir = root / "cases" / "esp32_desktop_robot"
     out_dir = root / "out" / "esp32_desktop_robot"
-    path = write_report(case_dir, SCRIPTED_SUPPLIERS, out_dir)
+    path = write_report(case_dir, load_suppliers(root), out_dir)
     print(path)
