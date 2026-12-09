@@ -227,7 +227,9 @@ def outside_line(judged, asked_phrase):
         lead = f"{names} is not a recipient of either pack."
     else:
         lead = f"{names} are not recipients of either pack."
-    return f"{lead} This run asks only {asked_phrase} factories."
+    if asked_phrase:
+        return f"{lead} This run asks only {asked_phrase} factories."
+    return lead
 
 
 def package_block(process, folder, judged, out_dir):
@@ -339,8 +341,15 @@ def render_report(case_dir, suppliers, out_dir):
         f"{line_counts[name]} {role_name(name)} lines" for name in left_names
     ])
     asked_phrase = english_join([role_name(name) for name in active])
+    if asked_phrase:
+        factory_clause = f", and factories for {esc(asked_phrase)}"
+        buy_clause = f"A CNC shop is not part of a buy that asks for {esc(asked_phrase)}. "
+        doing_clause = f"The factory must be doing {esc(asked_phrase)} for this buy. "
+    else:
+        factory_clause = ""
+        buy_clause = ""
+        doing_clause = ""
     total_lines = sum(line_counts.values())
-    ceiling = f"{policy['finished_robot_cost_ceiling']} {policy['currency']}"
     moq_ceiling = policy["max_moq"]
     injection_lines = line_counts.get("Injection_Molding", 0)
     design_items = load_design_params(case_dir, glossary)
@@ -393,12 +402,12 @@ def render_report(case_dir, suppliers, out_dir):
         "<h1>SupplyChain-Agent</h1>",
         "<h2>Problem</h2>",
         "<p>A team can have a working prototype and a working electronic BOM and still have no written inquiry for the first batch. "
-        f"This version stops when that inquiry is written. This case is {esc(batch.get('batch_qty', batch['declared_qty']))} finished units, a {esc(total_lines)}-line BOM, and factories for {esc(asked_phrase)}.</p>",
-        "<p>The requirements are ordinary sentences. \"The surface should be smooth\" does not select SPI-B1 or SPI-C1. "
-        "\"The ears should be a little soft\" does not name a hardness. Rewriting either sentence as a selected grade would put a choice in the pack that the team did not make. "
+        f"This version stops when that inquiry is written. This case is {esc(batch.get('batch_qty', batch['declared_qty']))} finished units, a {esc(total_lines)}-line BOM{factory_clause}.</p>",
+        "<p>The requirements are ordinary sentences. A smooth-surface sentence does not select SPI-B1 or SPI-C1. "
+        "An unmatched sentence does not name a hardness or a grade. Rewriting it as a selected grade would put a choice in the pack that the team did not make. "
         + design_sentence + "</p>",
         "<p>A pack can be addressed to a factory that cannot take the batch. A mold shop with a minimum of 5,000 cannot take "
-        f"{esc(batch.get('batch_qty', batch['declared_qty']))}. A record that does not declare RoHS is not a recipient. A CNC shop is not part of a buy that asks for {esc(asked_phrase)}. "
+        f"{esc(batch.get('batch_qty', batch['declared_qty']))}. A record that does not declare RoHS is not a recipient. {buy_clause}"
         "The purchase quantity is not the batch size. Each line has its own quantity and its own scrap allowance.</p>",
         "<h2>How it runs</h2>",
         "<p>IBM Bob runs this job. It does not draft the inquiry and it does not pick a grade. "
@@ -410,10 +419,10 @@ def render_report(case_dir, suppliers, out_dir):
         + esc(phrase_summary(phrases))
         + " The model is not asked to fill the missing grade.</p>",
         "<p><strong>filter_suppliers</strong> reads policy.yaml. The first matching rule is the reason. "
-        f"The factory must be doing {esc(asked_phrase)} for this buy. Its record must list ISO9001, the factory quality system. "
+        f"{doing_clause}Its record must list ISO9001, the factory quality system. "
         "Its record must declare RoHS, a product-compliance statement on that record, not a third-party certificate attached here. "
         f"Its minimum order must not be above {esc(moq_ceiling)} finished units. A factory that fails is not a recipient. "
-        f"Price is not a reason to refuse a factory. {esc(ceiling)} is the ceiling for one finished robot.</p>",
+        "Price is not a reason to refuse a factory.</p>",
         "<p><strong>draft_rfq</strong> writes a pack only for work the BOM actually contains. "
         "Bare-board rows go to a bare-board pack. Other PCB assembly rows go to an SMT pack when those rows exist. "
         + injection_sentence + " "
@@ -468,7 +477,7 @@ def render_report(case_dir, suppliers, out_dir):
             ]
             if batch.get("answer") is not None
             else [
-                f"<p>The requirements page and the BOM notes both say {esc(batch['declared_qty'])} finished robots, so that quantity is used.</p>",
+                f"<p>This batch is {esc(batch.get('batch_qty', batch['declared_qty']))} finished units.</p>",
             ]
         ),
         "<p>Recipients below are the catalog records that passed for a pack this BOM contains. A rejected record keeps its rule number.</p>",
@@ -490,7 +499,7 @@ def render_report(case_dir, suppliers, out_dir):
         "<h2>What this version does not do</h2>",
         "<p>The packs are written. They are not sent. There is no connection to a live supplier and no automatic email. "
         "A returned quote is not compared. Lead time is not negotiated. Mold cost is not split. "
-        f"Price is not a reason to refuse a factory, and {esc(ceiling)} is not used as a screen. "
+        "Price is not a reason to refuse a factory, and a product cost ceiling is not used as a screen. "
         "The certification check reads the text on the factory record. On the sample records that text is the supplier's own statement, and this version does not verify a certificate. "
         "Delay, quality drift, and shortage chasing after production are outside this run. "
         "A pack whose cover begins with [DRAFT] contains open design parameters; a person confirms those values before the pack is sent. "

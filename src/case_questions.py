@@ -12,6 +12,7 @@ import yaml
 from normalize_process import load_glossary, normalize_phrases
 from parse_requirements import PROSE_TO_PROCESS
 from parser import line_demand
+from process_suggest import batch_suggestions
 
 ANSWERS_FILE = "engineer_answers.yaml"
 DESIGN_PARAMS_FILE = "design_params.yaml"
@@ -110,7 +111,7 @@ def colloquial_sentences(text):
         sentence = line.strip()
         if sentence == "":
             continue
-        if sentence.startswith("First batch quantity"):
+        if re.match(r"(?i)(?:first batch quantity|trial production quantity)\b", sentence):
             continue
         if sentence.startswith("Process"):
             continue
@@ -213,10 +214,15 @@ def line_purchase_qty(row, batch_qty, answers):
         return None
     qty_text = str(row.get("quantity_per_unit") or "").strip()
     loss_text = str(row.get("loss_buffer_pct") or "").strip()
-    if not qty_text.isdigit() or not loss_text.isdigit():
+    if not qty_text.isdigit():
+        return None
+    if loss_text == "":
+        loss = 0
+    elif loss_text.isdigit():
+        loss = int(loss_text)
+    else:
         return None
     qty = int(qty_text)
-    loss = int(loss_text)
     unit = (row.get("unit") or "").strip()
     if unit in PIECE_UNITS:
         return line_demand(qty, loss, batch_qty)
@@ -278,6 +284,165 @@ def _lot_question(row):
         ["lot_lines", line_no],
         choices=["multiply", "once"],
     )
+
+
+# ---------------------------------------------------------------------------
+# Batch Review helpers
+# ---------------------------------------------------------------------------
+
+def _glossary_process_names(glossary):
+    """Return the list of valid process names from glossary.yaml."""
+    return [str(p).strip() for p in (glossary.get("processes") or []) if str(p).strip()]
+
+
+def _build_batch_review(rows, answers, glossary):
+    """
+    Build a single batch_review question that covers all open process_lines,
+    parts, and lot_lines gaps in one go.
+
+    Returns (question_or_None, individual_part_questions, individual_lot_questions).
+    individual_* are only populated when their respective gaps are already answered
+    in answers so they won't be repeated.  When batch_review covers them, they are
+    empty.
+    """
+    from draft_rfq import english_component_name, english_mpn, english_unit
+
+    parts = _string_map(answers, "parts")
+    lots = _string_map(answers, "lot_lines")
+    process_lines = _string_map(answers, "process_lines")
+    vocabulary = _glossary_process_names(glossary)
+
+    # Gather all unanswered rows
+    open_process: list[dict] = []   # rows needing process
+    open_parts: list[dict] = []     # rows needing MPN
+    open_lots: list[dict] = []      # rows needing lot rule
+
+    for row in rows:
+        line_no = (row.get("line_no") or "").strip()
+        proc = (row.get("process_category") or "").strip()
+
+        # Process gap
+        if proc not in vocabulary and line_no not in process_lines:
+            open_process.append(row)
+
+        # Part gap
+        manufacturer = (row.get("manufacturer") or "").strip()
+        mpn = (row.get("mpn") or "").strip()
+        if (manufacturer == "待定" or mpn == "") and line_no not in parts:
+            open_parts.append(row)
+
+        # Lot gap
+        unit = (row.get("unit") or "").strip()
+        if unit not in PIECE_UNITS and (
+            line_no not in lots or lots.get(line_no) not in ("multiply", "once")
+        ):
+            open_lots.append(row)
+
+    if not open_process and not open_parts and not open_lots:
+        return None, [], []
+
+    # Build suggestions for missing-process rows
+    suggestions = {s["line_no"]: s for s in batch_suggestions(open_process + open_parts)}
+
+    # Build the YAML template the engineer should fill in and paste back
+    template_lines = ["# Fill in the values below and return the whole block."]
+    template_lines.append("# process_lines: one process name per line, chosen from vocabulary below.")
+    template_lines.append("# parts: model number to write on the inquiry, or '' to leave blank.")
+    template_lines.append("# lot_lines: 'multiply' or 'once'.")
+    template_lines.append(f"# Valid processes: {', '.join(vocabulary)}")
+    template_lines.append("")
+
+    if open_process:
+        template_lines.append("process_lines:")
+        for row in open_process:
+            line_no = (row.get("line_no") or "").strip()
+            name = english_component_name(row)
+            sugg = suggestions.get(line_no, {}).get("suggested_process")
+            sugg_comment = f"  # suggested: {sugg}" if sugg else ""
+            template_lines.append(f'  "{line_no}": ""  # {name}{sugg_comment}')
+
+    if open_parts:
+        template_lines.append("parts:")
+        for row in open_parts:
+            line_no = (row.get("line_no") or "").strip()
+            name = english_component_name(row)
+            sugg = suggestions.get(line_no, {}).get("suggested_mpn")
+            sugg_comment = f"  # suggested: {sugg}" if sugg else ""
+            template_lines.append(f'  "{line_no}": ""  # {name}{sugg_comment}')
+
+    if open_lots:
+        template_lines.append("lot_lines:")
+        for row in open_lots:
+            line_no = (row.get("line_no") or "").strip()
+            name = english_component_name(row)
+            unit = english_unit((row.get("unit") or "").strip())
+            template_lines.append(f'  "{line_no}": ""  # {name}, unit={unit}  choices: multiply, once')
+
+    template_yaml = "\n".join(template_lines)
+
+    # Summary counts
+    parts_count = len(open_parts)
+    process_count = len(open_process)
+    lot_count = len(open_lots)
+    summary_parts = []
+    if process_count:
+        summary_parts.append(f"{process_count} row(s) need a process")
+    if parts_count:
+        summary_parts.append(f"{parts_count} row(s) need an MPN decision")
+    if lot_count:
+        summary_parts.append(f"{lot_count} row(s) need a lot-unit rule")
+
+    ask = (
+        "Batch Review: " + ", ".join(summary_parts) + ". "
+        "Fill in the YAML template below and return it. "
+        "Suggested values (marked # suggested:) are pre-filled by keyword rules — "
+        "you must confirm or override each one before it takes effect. "
+        "Write your answers to engineer_answers.yaml under the keys shown.\n\n"
+        + template_yaml
+    )
+
+    question = {
+        "id": "batch_review",
+        "ask": ask,
+        "write": {"file": ANSWERS_FILE, "path": ["batch_review"]},
+        "batch_review": {
+            "open_process_lines": [
+                {
+                    "line_no": (r.get("line_no") or "").strip(),
+                    "component_name": english_component_name(r),
+                    "unit": english_unit((r.get("unit") or "").strip()),
+                    "notes": (r.get("notes") or "").strip(),
+                    "suggested_process": suggestions.get(
+                        (r.get("line_no") or "").strip(), {}
+                    ).get("suggested_process"),
+                    "valid_processes": vocabulary,
+                }
+                for r in open_process
+            ],
+            "open_parts": [
+                {
+                    "line_no": (r.get("line_no") or "").strip(),
+                    "component_name": english_component_name(r),
+                    "current_mpn": english_mpn(r),
+                    "suggested_mpn": suggestions.get(
+                        (r.get("line_no") or "").strip(), {}
+                    ).get("suggested_mpn"),
+                }
+                for r in open_parts
+            ],
+            "open_lot_lines": [
+                {
+                    "line_no": (r.get("line_no") or "").strip(),
+                    "component_name": english_component_name(r),
+                    "unit": english_unit((r.get("unit") or "").strip()),
+                    "choices": ["multiply", "once"],
+                }
+                for r in open_lots
+            ],
+        },
+        "template_yaml": template_yaml,
+    }
+    return question, [], []
 
 
 def collect_questions(case_dir, rows, requirements_text, firmware_chip, bom_line_1_mpn):
@@ -368,19 +533,10 @@ def collect_questions(case_dir, rows, requirements_text, firmware_chip, bom_line
                 candidates=extra.get("candidates"),
             ))
 
-    parts = _string_map(answers, "parts")
-    lots = _string_map(answers, "lot_lines")
-    for row in rows:
-        line_no = (row.get("line_no") or "").strip()
-        manufacturer = (row.get("manufacturer") or "").strip()
-        mpn = (row.get("mpn") or "").strip()
-        if (manufacturer == "待定" or mpn == "") and line_no not in parts:
-            questions.append(_part_question(row))
-        unit = (row.get("unit") or "").strip()
-        if unit not in PIECE_UNITS and line_no not in lots:
-            questions.append(_lot_question(row))
-        elif unit not in PIECE_UNITS and lots.get(line_no) not in ("multiply", "once"):
-            questions.append(_lot_question(row))
+    # --- Batch Review: process_lines + parts + lot_lines in one question ---
+    batch_q, _extra_parts, _extra_lots = _build_batch_review(rows, answers, glossary)
+    if batch_q is not None:
+        questions.append(batch_q)
 
     phrases = _string_map(answers, "phrases")
     phrase_result = normalize_phrases(colloquial_sentences(requirements_text), glossary["entries"])

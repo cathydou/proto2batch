@@ -8,6 +8,22 @@ PROSE_TO_PROCESS = {
     "PCBassembly": "PCB_Assembly",
 }
 
+_BATCH_LINE = re.compile(
+    r"(?:First batch quantity|Trial production quantity)\s*:\s*(\d{2,6})",
+    re.IGNORECASE,
+)
+
+
+def declared_batch_qty(text):
+    match = _BATCH_LINE.search(text or "")
+    if match is None:
+        return None
+    return int(match.group(1))
+
+
+def _is_batch_sentence(sentence):
+    return re.match(r"(?i)(?:first batch quantity|trial production quantity)\b", sentence.strip()) is not None
+
 
 def read_requirements(path):
     result = DocumentConverter().convert(str(path))
@@ -36,11 +52,11 @@ def parse_requirements(pdf_path):
     batch_qty = None
 
     for sentence in sentences_from_text(text):
-        if sentence.startswith("First batch quantity"):
-            match = re.search(r"(\d+)", sentence)
-            if match is None:
+        if _is_batch_sentence(sentence):
+            found = declared_batch_qty(sentence)
+            if found is None:
                 raise ValueError(f"batch quantity missing in: {sentence}")
-            batch_qty = int(match.group(1))
+            batch_qty = found
         elif sentence.startswith("Process"):
             raw = re.split(r"[：:]", sentence, maxsplit=1)[1]
             prose_processes = [item.strip() for item in re.split(r"[，,]", raw) if item.strip()]
@@ -51,9 +67,6 @@ def parse_requirements(pdf_path):
             notes.append(sentence)
         else:
             colloquial.append(sentence)
-
-    if batch_qty is None:
-        raise ValueError("requirements text has no first batch quantity")
 
     return {
         "source": Path(pdf_path).name,

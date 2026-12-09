@@ -11,6 +11,7 @@ processes:
   - "Assembly"
   - "Hardware"
   - "Packaging"
+  - "Non_BOM_Cost"
 
 # ============================================
 # 术语词条库（10-20 条）

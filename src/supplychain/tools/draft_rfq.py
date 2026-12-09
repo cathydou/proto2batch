@@ -29,7 +29,7 @@ def draft_rfq_tool(case_dir: str, out_dir: str) -> str:
     ----------
     case_dir : str
         Absolute or relative path to the case directory.
-        Must contain: requirements.pdf, bom.csv, firmware.yaml
+        Must contain: requirements.pdf, firmware.yaml, and a BOM file named bom.csv, bom.xlsx, or bom.xls
     out_dir : str
         Directory where RFQ packages will be written.
 

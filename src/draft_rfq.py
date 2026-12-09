@@ -57,20 +57,14 @@ GAP_QUESTIONS = {
 # Costs named by the buyer. These are not factory quotes.
 KNOWN_COSTS = [
     ("ESP32-S3R8", "about 9.6 CNY each", "One chip. Included in the soldered-board figure."),
-    ("Molded parts of one robot", "a few CNY", "Not a steel tool, and not one accessory at 50 CNY."),
+    ("Molded parts of one product", "a few CNY", "Not a steel tool, and not one accessory price."),
     ("Bus servo", "a few CNY each", "One bus servo."),
     ("Soldered board", "about 30 CNY", "One board with its parts soldered, including the ESP32-S3R8."),
 ]
 
 
 def known_cost_rows(policy):
-    ceiling = policy["finished_robot_cost_ceiling"]
-    currency = policy["currency"]
-    return KNOWN_COSTS + [(
-        "Finished robot",
-        f"not above {ceiling} {currency}",
-        "One complete robot. Not a part price and not a factory quote.",
-    )]
+    return list(KNOWN_COSTS)
 
 # Frozen video cast from the PRD. Not the factory catalog in suppliers.json.
 # No factory quote is stored here. screen_on_price false means a missing quote
@@ -152,9 +146,12 @@ def read_declared_qty(pdf_path):
 
 
 def read_bom(case_dir, batch_qty):
-    bom_path = Path(case_dir) / "bom.csv"
-    with bom_path.open(newline="", encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
+    from bom_ingestor import ingest_bom
+
+    ingested = ingest_bom(case_dir)
+    if ingested["status"] != "pass":
+        raise ValueError(ingested.get("ask") or "The BOM file needs an answer before it can be read.")
+    rows = ingested["rows"]
     answers = load_answers(case_dir)
     expanded = []
     for row in rows:
@@ -333,7 +330,6 @@ def commercial_text(policy):
         f"Incoterms: {str(terms['incoterms']).replace('深圳', 'Shenzhen')}.",
         f"Quote validity: {terms['quote_validity_days']} days.",
         f"Lead-time tolerance: {terms['lead_time_tolerance_days']} days.",
-        f"One finished unit is not above {policy['finished_robot_cost_ceiling']} {policy['currency']}. That is the buyer's note for the whole product, not a line price and not a factory quote.",
         "Tooling paid by the buyer is owned by the buyer.",
         "Environmental: materials must meet RoHS 2.0 (2011/65/EU) and REACH, with a third-party report shipped with the goods.",
         "Disputes: if a supplier quality problem causes rework or return after delivery, the supplier bears the direct material loss and rework labor, and replaces good parts within 7 days.",
@@ -850,6 +846,7 @@ def bom_csv_text(rows):
         "unit",
         "rohs_status",
         "notes",
+        "lineage",
     ]
     buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=fieldnames, extrasaction="ignore", lineterminator="\n")
@@ -1003,7 +1000,7 @@ def write_quote_workbook(path, rows, passed, held, rejected, digests, policy, pa
             int(row["line_no"]),
             english_mpn(row),
             english_component_name(row),
-            row["demand_qty"],
+            row.get("demand_qty"),
             quote_ask(row, pack_category),
             None,
             None,
@@ -1023,6 +1020,7 @@ def write_quote_workbook(path, rows, passed, held, rejected, digests, policy, pa
             "quantity_per_unit",
             "demand_qty",
             "unit",
+            "lineage",
         ])
         for row in detail_rows:
             details.append([
@@ -1034,6 +1032,7 @@ def write_quote_workbook(path, rows, passed, held, rejected, digests, policy, pa
                 row.get("quantity_per_unit") or "",
                 row.get("demand_qty"),
                 english_unit(row.get("unit")),
+                row.get("lineage") or "",
             ])
     reference = book.create_sheet("Reference")
     reference.append(["supplier_id", "name", "factory_quote"])
@@ -1074,11 +1073,20 @@ def _apply_answers(rows, batch_qty, answers):
         demand = line_purchase_qty(item, batch_qty, answers)
         if demand is not None:
             item["demand_qty"] = demand
+        if str(row.get("loss_buffer_pct") or "").strip() == "" and demand is not None:
+            mark = "scrap=0% (not specified)"
+            note = str(item.get("notes") or "").strip()
+            item["notes"] = mark if note == "" else f"{note} | {mark}"
         expanded.append(item)
     return expanded
 
 
-def _confirmed_lines(answers, chip):
+BOARD_CATEGORIES = {"PCB_Fabrication", "PCB_Assembly"}
+
+
+def _confirmed_lines(answers, chip, category):
+    if category not in BOARD_CATEGORIES:
+        return []
     lines = []
     layer = answers.get("layer_count")
     if layer is not None and str(layer).strip() != "":
@@ -1108,7 +1116,7 @@ def _confirmed_phrases(answers, phrase_result, glossary, category):
         applies = owner.get(sentence, "Injection_Molding")
         if applies != category:
             continue
-        lines.append(f"{sentence} {text}")
+        lines.append(text)
     return lines
 
 
@@ -1139,8 +1147,12 @@ def draft_rfq(case_dir, suppliers, out_dir):
     policy = load_policy(root)
     glossary = load_glossary(root)
     requirements_text = read_requirements(case_dir / "requirements.pdf")
-    with (case_dir / "bom.csv").open(newline="", encoding="utf-8") as handle:
-        raw_rows = list(csv.DictReader(handle))
+    from bom_ingestor import ingest_bom
+
+    ingested = ingest_bom(case_dir)
+    if ingested["status"] != "pass":
+        raise ValueError(ingested.get("ask") or "The BOM file needs an answer before it can be read.")
+    raw_rows = ingested["rows"]
     batch_qty = parsed["batch_qty"]
     answers = load_answers(case_dir)
     expanded = _apply_answers(raw_rows, batch_qty, answers)
@@ -1148,7 +1160,7 @@ def draft_rfq(case_dir, suppliers, out_dir):
     phrase_result = normalize_phrases(colloquial_sentences(requirements_text), glossary["entries"])
     design_items = load_design_params(case_dir, glossary)
     product = case_dir.name.replace("_", " ")
-    confirmed = _confirmed_lines(answers, chip)
+    confirmed_for = lambda category: _confirmed_lines(answers, chip, category)
     written = {}
     for pack in packs_for_rows(expanded):
         category = pack["category"]
@@ -1200,7 +1212,7 @@ def draft_rfq(case_dir, suppliers, out_dir):
             category,
             detail_rows,
         )
-        pack_confirmed = list(confirmed)
+        pack_confirmed = confirmed_for(category)
         pack_confirmed.extend(
             _confirmed_phrases(answers, phrase_result, glossary, category)
         )

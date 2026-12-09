@@ -3,13 +3,13 @@ parse_bom — Sprint 1 Tool 1
 
 Reads a case directory that contains:
   - requirements.pdf  (read by Docling into markdown, then the batch line is extracted)
-  - bom.csv           (columns: quantity_per_unit, loss_buffer_pct, process_category …)
+  - a BOM file named bom.csv, bom.xlsx, or bom.xls, in any letter case
 
 Returns a dict:
   {
     "status": "pass" | "needs_human",
     "declared_qty": int,          # from requirements.pdf
-    "calculated_qty": int,        # from bom.csv notes (or same as declared if absent)
+    "calculated_qty": int,        # from BOM notes (or same as declared if absent)
     "source_mismatch_reason": str | None,
     "batch_qty": int,             # authoritative qty to use downstream (only when status==pass)
     "processes": [str, ...],      # unique process_category values found in BOM
@@ -26,12 +26,12 @@ demand_qty is present only for a line whose finished-unit count and unit rule ar
 A unit that is not per piece has no demand_qty until the engineer chooses multiply or once.
 """
 
-import csv
 import re
 from pathlib import Path
 
+from bom_ingestor import ingest_bom
 from case_questions import collect_questions, line_purchase_qty, load_answers
-from parse_requirements import PROSE_TO_PROCESS, read_requirements
+from parse_requirements import PROSE_TO_PROCESS, declared_batch_qty, read_requirements
 from parser import load_batch_choice, resolve_batch
 
 
@@ -43,7 +43,9 @@ def _read_declared_qty(case_dir: Path) -> tuple[int, str]:
     """
     Extract the batch quantity from requirements.pdf.
 
-    The batch line is "First batch quantity: <number>".
+    The batch line is "First batch quantity: <number>" or
+    "Trial production quantity: <number>".
+    A confirmed batch_qty in batch_choice.yaml is used when this line is absent.
     The requirements text is returned with it so the process line can be
     read from the same Docling result.
     """
@@ -52,22 +54,7 @@ def _read_declared_qty(case_dir: Path) -> tuple[int, str]:
         raise FileNotFoundError(f"requirements.pdf not found in {case_dir}")
 
     text = read_requirements(req_path)
-
-    match = re.search(r"First batch quantity:\s*(\d{2,6})", text)
-    if match is None:
-        return None, text
-    return int(match.group(1)), text
-
-
-def _read_bom_rows(case_dir: Path) -> list[dict]:
-    bom_path = case_dir / "bom.csv"
-    if not bom_path.exists():
-        raise FileNotFoundError(f"bom.csv not found in {case_dir}")
-    with open(bom_path, newline="", encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
-    if not rows:
-        raise ValueError(f"bom.csv in {case_dir} is empty")
-    return rows
+    return declared_batch_qty(text), text
 
 
 def _bom_processes(rows: list[dict]) -> list[str]:
@@ -179,7 +166,7 @@ def parse_bom(case_dir: str) -> dict:
     Parameters
     ----------
     case_dir : str
-        Path to the case directory (must contain requirements.pdf and bom.csv).
+        Path to the case directory (must contain requirements.pdf and a BOM file).
 
     Returns
     -------
@@ -193,7 +180,25 @@ def parse_bom(case_dir: str) -> dict:
     declared_qty, requirements_text = _read_declared_qty(path)
 
     # --- Step 2: BOM rows, batch hint, and process list ---
-    rows = _read_bom_rows(path)
+    ingested = ingest_bom(path)
+    if ingested["status"] != "pass":
+        return {
+            "status": "needs_human",
+            "declared_qty": declared_qty,
+            "calculated_qty": None,
+            "source_mismatch_reason": ingested["ask"],
+            "processes": [],
+            "total_line_items": 0,
+            "lines": [],
+            "lot_unit_lines": [],
+            "unset_part_lines": [],
+            "chip": {"firmware": _firmware_chip(path), "bom_line_1_mpn": None},
+            "processes_not_inquired": [],
+            "questions": ingested["questions"],
+            "ask": ingested["ask"],
+            "bom_filename": ingested.get("bom_filename") or "",
+        }
+    rows = ingested["rows"]
     bom_hint = _batch_hint(rows)
     seen = _bom_processes(rows)
     processes = sorted(seen)
@@ -284,6 +289,7 @@ def parse_bom(case_dir: str) -> dict:
         "unset_part_lines": unset_part_lines,
         "chip": chip,
         "processes_not_inquired": not_inquired,
+        "bom_filename": ingested["bom_filename"],
     }
     if questions:
         result["questions"] = questions

@@ -3,5 +3,6 @@ pandas>=2.0.0
 docling>=2.0.0
 mcp>=1.0.0
 openpyxl>=3.1.0
+xlrd>=1.2.0,<2
 pydantic>=2.0.0
 pytest>=7.0.0

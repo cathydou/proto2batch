@@ -32,7 +32,7 @@ def filter_suppliers_tool(case_dir: str) -> str:
     ----------
     case_dir : str
         Absolute or relative path to the case directory.
-        Must contain: requirements.pdf, bom.csv
+        Must contain: requirements.pdf and a BOM file named bom.csv, bom.xlsx, or bom.xls
 
     Returns
     -------
@@ -51,7 +51,7 @@ def filter_suppliers_tool(case_dir: str) -> str:
         bom_result = parse_bom(case_dir)
         if bom_result["status"] != "pass":
             # Persist the session even when needs_human so it can be resumed.
-            bom_filename = (path / "bom.csv").name
+            bom_filename = bom_result.get("bom_filename") or ""
             upsert_session(root, str(path.resolve()), bom_filename, bom_result)
             return json.dumps({
                 "status": "needs_human",
@@ -71,7 +71,7 @@ def filter_suppliers_tool(case_dir: str) -> str:
         from draft_rfq import english_supplier_name
 
         # Persist the session and obtain the session_id for audit logging.
-        bom_filename = (path / "bom.csv").name
+        bom_filename = bom_result.get("bom_filename") or ""
         session_id = upsert_session(
             root, str(path.resolve()), bom_filename, bom_result
         )

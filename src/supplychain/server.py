@@ -34,9 +34,11 @@ server = MCPServer(
 @server.tool(
     name="parse_bom",
     description=(
-        "Parse a case directory containing requirements.pdf and bom.csv. "
+        "Parse a case directory containing requirements.pdf and a BOM file "
+        "named bom.csv, bom.xlsx, or bom.xls. "
         "Reads the BOM and the finished-unit count. "
-        "Returns status='needs_human' and questions when two counts conflict, "
+        "Returns status='needs_human' and questions when the workbook sheet, "
+        "header row, or a required column is not determined, two counts conflict, "
         "a quote-blocking field is empty, a model is unspecified, a unit is not per piece, "
         "or a requirements sentence matches no glossary entry. "
         "Does not choose the answer. demand_qty is omitted until the finished-unit count "
@@ -49,7 +51,7 @@ def tool_parse_bom(case_dir: str) -> str:
     ----------
     case_dir : str
         Absolute or relative path to the case directory.
-        Must contain: requirements.pdf, bom.csv
+        Must contain: requirements.pdf and a BOM file named bom.csv, bom.xlsx, or bom.xls
 
     Returns
     -------
@@ -119,7 +121,7 @@ def tool_filter_suppliers(case_dir: str) -> str:
     ----------
     case_dir : str
         Absolute or relative path to the case directory.
-        Must contain: requirements.pdf, bom.csv
+        Must contain: requirements.pdf and a BOM file named bom.csv, bom.xlsx, or bom.xls
 
     Returns
     -------
@@ -147,7 +149,7 @@ def tool_draft_rfq(case_dir: str, out_dir: str) -> str:
     ----------
     case_dir : str
         Absolute or relative path to the case directory.
-        Must contain: requirements.pdf, bom.csv, firmware.yaml
+        Must contain: requirements.pdf, firmware.yaml, and a BOM file named bom.csv, bom.xlsx, or bom.xls
     out_dir : str
         Directory where RFQ packages will be written.
 

@@ -1,4 +1,3 @@
-import csv
 import re
 from pathlib import Path
 
@@ -36,6 +35,32 @@ def load_batch_choice(case_dir):
     if not text.isdigit():
         return text
     return int(text)
+
+
+def quantity_for_report(declared_qty, bom_batches, chosen_qty=None, case_dir=None):
+    """Use a confirmed batch_qty first. Otherwise use the requirements count or the one BOM count."""
+    one_bom = bom_batches[0] if len(bom_batches) == 1 else None
+    if declared_qty is not None and one_bom is not None and declared_qty != one_bom:
+        return resolve_batch(declared_qty, bom_batches, chosen_qty, case_dir)
+    if isinstance(chosen_qty, int) and chosen_qty > 0:
+        qty = chosen_qty
+    elif declared_qty is not None:
+        qty = declared_qty
+    elif one_bom is not None:
+        qty = one_bom
+    else:
+        return {
+            "status": "needs_human",
+            "declared_qty": None,
+            "calculated_qty": None,
+            "source_mismatch_reason": "No finished-unit count is stated.",
+        }
+    return {
+        "status": "pass",
+        "declared_qty": declared_qty if declared_qty is not None else qty,
+        "calculated_qty": one_bom if one_bom is not None else qty,
+        "batch_qty": qty,
+    }
 
 
 def resolve_batch(declared_qty, bom_batches, chosen_qty=None, case_dir=None):
@@ -102,8 +127,9 @@ def read_chip(path):
 
 
 def parse_bom(case_dir):
+    from bom_ingestor import ingest_bom
+
     case_dir = Path(case_dir)
-    bom_path = case_dir / "bom.csv"
     pdf_path = case_dir / "requirements.pdf"
     firmware_path = case_dir / "firmware.yaml"
 
@@ -115,10 +141,13 @@ def parse_bom(case_dir):
             chip = None
     else:
         chip = None
-    with bom_path.open(newline="", encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
+    ingested = ingest_bom(case_dir)
+    if ingested["status"] != "pass":
+        raise ValueError(ingested.get("ask") or "The BOM file needs an answer before it can be read.")
+    rows = ingested["rows"]
+    bom_name = ingested["bom_filename"]
 
-    batch_check = resolve_batch(
+    batch_check = quantity_for_report(
         requirements["batch_qty"],
         bom_batch_quantities(rows),
         load_batch_choice(case_dir),
@@ -132,14 +161,17 @@ def parse_bom(case_dir):
         process = row["process_category"]
         if process not in processes:
             processes.append(process)
-        qty_per_unit = int(row["quantity_per_unit"])
-        loss_buffer_pct = int(row["loss_buffer_pct"])
+        qty_text = str(row.get("quantity_per_unit") or "").strip()
+        loss_text = str(row.get("loss_buffer_pct") or "").strip()
+        line_text = str(row.get("line_no") or "").strip()
+        qty_per_unit = int(qty_text) if qty_text.isdigit() else None
+        loss_buffer_pct = int(loss_text) if loss_text.isdigit() else None
         demand = None
-        if batch_qty is not None:
+        if batch_qty is not None and qty_per_unit is not None and loss_buffer_pct is not None:
             demand = line_demand(qty_per_unit, loss_buffer_pct, batch_qty)
         components.append(
             {
-                "line_no": int(row["line_no"]),
+                "line_no": int(line_text) if line_text.isdigit() else line_text,
                 "component_name": row["component_name"],
                 "process": process,
                 "qty_per_unit": qty_per_unit,
@@ -154,7 +186,7 @@ def parse_bom(case_dir):
         "batch_check": batch_check,
         "batch_qty": batch_qty,
         "chip": chip,
-        "source_files": [bom_path.name, pdf_path.name, firmware_path.name],
+        "source_files": [bom_name, pdf_path.name, firmware_path.name],
         "requirements_text": requirements["requirements_text"],
         "requirements": requirements,
         "processes": processes,
